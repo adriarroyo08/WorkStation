@@ -1,5 +1,6 @@
 // Sincronización con un Supabase simulado (auth + tabla records con "gana el más reciente"), entre dispositivos.
 import type { BrowserContext, Page, Route } from '@playwright/test';
+import type { SyncRecord } from '../shared/sync';
 import { SAMPLE, expect, seed, tab, test, skipTour } from './fixtures';
 
 const URL_ = 'https://fake-project.supabase.co';
@@ -10,6 +11,7 @@ const subOf = (auth?: string) => (auth ? JSON.parse(Buffer.from(auth.replace('Be
 type Row = { user_id: string; collection: string; id: string; doc: unknown; deleted: boolean; client_updated_at: string; updated_at: string };
 class FakeSupabase {
   rows = new Map<string, Row>();
+  recordWrites = 0;
   keyCalls: { method: string; query: string; body: { name?: string; scope?: string; key_hash?: string; expires_at?: string } | null }[] = [];
   private tick = 0;
   // Hora real del "servidor", con microsegundos crecientes (como la migración 003).
@@ -45,6 +47,7 @@ class FakeSupabase {
         return json(out.filter((r) => r.updated_at > gt || Date.parse(r.updated_at) > Date.parse(gt)).slice(0, Number(u.searchParams.get('limit') ?? 1000)));
       }
       if (req.method() === 'POST') {
+        this.recordWrites++;
         for (const r of req.postDataJSON() as Row[]) {
           const k = `${uid}:${r.collection}:${r.id}`;
           const old = this.rows.get(k);
@@ -158,6 +161,82 @@ test('un dispositivo con la hora atrasada no pierde sus cambios', async ({ page,
   await goal(p2).selectOption('6');
   await expect.poll(goalOnServer).toBe(6); // sin corregir el reloj, este cambio "de hace una hora" perdería
   await ctx2.close();
+});
+
+test('recupera la edición pendiente de un entreno tras recargar sin conexión', async ({ page, context, errors }) => {
+  void errors;
+  const sb = new FakeSupabase();
+  await sb.attach(context);
+  await seed(page, SAMPLE);
+  await signIn(page, 'ana@example.com');
+  await expect(page.getByRole('status').filter({ hasText: /^Sincronizado/ })).toBeVisible();
+
+  const workoutId = 'w1';
+  const editedWeight = 105;
+  const docWithWeight = (weight: number) => ({
+    exercises: [{ sets: expect.arrayContaining([expect.objectContaining({ weight, reps: 5 })]) }],
+  });
+  const storedWorkout = () => sb.rows.get(`user-ana:workouts:${workoutId}`);
+  const original = storedWorkout();
+  expect(original).toMatchObject({ id: workoutId, doc: docWithWeight(100) });
+  const writesBeforeEdit = sb.recordWrites;
+
+  const pending = () => page.evaluate(() => new Promise<SyncRecord[] | undefined>((resolve, reject) => {
+    const open = indexedDB.open('keyval-store');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('keyval', 'readonly');
+      const read = tx.objectStore('keyval').get('cloud-pending');
+      tx.oncomplete = () => {
+        db.close();
+        resolve(read.result);
+      };
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error);
+      };
+    };
+  }));
+  const openWorkout = async () => {
+    await tab(page, 'Historial').click();
+    await page.getByRole('button', { name: /Pierna A/ }).click();
+  };
+  const editedDoc = docWithWeight(editedWeight);
+  const editedSet = page.getByText(`${editedWeight}kg × 5`, { exact: true });
+
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await tab(page, 'Perfil').click();
+  await expect(page.getByRole('status').filter({ hasText: /^Sincronizado/ })).toBeVisible();
+  await openWorkout();
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByLabel('Peso (kg)', { exact: true }).first().fill(String(editedWeight));
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(editedSet).toBeVisible();
+  await expect.poll(pending).toMatchObject([{ collection: 'workouts', id: workoutId, doc: editedDoc }]);
+
+  await page.reload();
+  await page.waitForFunction(() => !navigator.onLine && !!navigator.serviceWorker.controller);
+  await tab(page, 'Perfil').click();
+  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+  await openWorkout();
+  await expect(editedSet).toBeVisible();
+  await expect.poll(pending).toMatchObject([{ collection: 'workouts', id: workoutId, doc: editedDoc }]);
+  expect(sb.recordWrites).toBe(writesBeforeEdit);
+  expect(storedWorkout()).toEqual(original);
+
+  await context.setOffline(false);
+  await expect.poll(storedWorkout).toMatchObject({ id: workoutId, deleted: false, doc: editedDoc });
+  await expect.poll(pending).toEqual([]);
+  expect(sb.count('user-ana', 'workouts')).toBe(SAMPLE.workouts.length);
+  await page.reload();
+  await openWorkout();
+  await expect(editedSet).toBeVisible();
 });
 
 // Puente nativo simulado para la key del reloj: guarda lo que recibe, como WatchWorkouts.setUpload.
