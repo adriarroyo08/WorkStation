@@ -1,0 +1,9 @@
+{
+  "enabledMcpjsonServers": [
+    "supabase",
+    "codegraph"
+  ],
+  "enabledPlugins": {
+    "playwright@claude-plugins-official": true
+  }
+}
