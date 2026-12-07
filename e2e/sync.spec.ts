@@ -239,6 +239,97 @@ test('recupera la edición pendiente de un entreno tras recargar sin conexión',
   await expect(editedSet).toBeVisible();
 });
 
+test('conserva una edición durante el arranque y sube la siguiente en orden durante un flush', async ({ page, context, errors }) => {
+  void errors;
+  const sb = new FakeSupabase();
+  await sb.attach(context);
+  await seed(page, SAMPLE);
+  await signIn(page, 'ana@example.com');
+  await expect(page.getByRole('status').filter({ hasText: /^Sincronizado/ })).toBeVisible();
+
+  const pendingFolder: SyncRecord = {
+    collection: 'folders',
+    id: 'pending-folder',
+    doc: { id: 'pending-folder', name: 'Pendiente de disco' },
+    deleted: false,
+    client_updated_at: new Date().toISOString(),
+  };
+  await page.evaluate((record) => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open('keyval-store');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('keyval', 'readwrite');
+      tx.objectStore('keyval').put([record], 'cloud-pending');
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  }), pendingFolder);
+
+  const goals: number[] = [];
+  let releaseUpload!: () => void;
+  const firstUpload = new Promise<void>((resolve) => { releaseUpload = resolve; });
+  let uploadFinished = false;
+  const overlaps: string[] = [];
+  await context.route(`${URL_}/rest/v1/records?*`, async (route) => {
+    const request = route.request();
+    if (goals.length && !uploadFinished) overlaps.push(request.method());
+    if (request.method() === 'POST') {
+      const settings = (request.postDataJSON() as SyncRecord[]).find((row) => row.collection === 'settings');
+      if (settings) goals.push((settings.doc as { weeklyGoal: number }).weeklyGoal);
+      if (goals.length === 1 && !uploadFinished) await firstUpload;
+    }
+    await route.fallback();
+  });
+
+  // Deja que IndexedDB lea su copia, pero entrega el resultado después de la edición local.
+  await page.addInitScript(() => {
+    const get = IDBObjectStore.prototype.get;
+    const success = Object.getOwnPropertyDescriptor(IDBRequest.prototype, 'onsuccess')!;
+    IDBObjectStore.prototype.get = function (key) {
+      const request = get.call(this, key);
+      if (key === 'cloud-pending') {
+        Object.defineProperty(request, 'onsuccess', {
+          set(callback: (event: Event) => void) {
+            success.set!.call(request, (event: Event) => {
+              document.documentElement.dataset.pendingRead = 'held';
+              window.addEventListener('release-pending-read', () => callback.call(request, event), { once: true });
+            });
+          },
+        });
+      }
+      return request;
+    };
+  });
+
+  await page.clock.install();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-pending-read', 'held');
+  await tab(page, 'Perfil').click();
+  await openSettings(page);
+  const goal = page.getByLabel('Objetivo semanal (entrenos)');
+  await goal.selectOption('5');
+  await page.evaluate(() => window.dispatchEvent(new Event('release-pending-read')));
+
+  try {
+    await expect.poll(() => goals).toEqual([5]);
+    await goal.selectOption('6');
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.clock.runFor(1600);
+    // La ruta sigue detenida: ni el temporizador ni el evento online pueden lanzar otro POST o GET.
+    expect(overlaps).toEqual([]);
+  } finally {
+    uploadFinished = true;
+    releaseUpload();
+  }
+  await expect.poll(() => sb.rows.get('user-ana:settings:settings')?.doc).toMatchObject({ weeklyGoal: 6 });
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /^Sincronizado/ })).toBeVisible();
+  expect(sb.rows.get('user-ana:folders:pending-folder')?.doc).toEqual(pendingFolder.doc);
+  expect(goals).toEqual([5, 6]);
+  expect(overlaps).toEqual([]);
+});
+
 // Puente nativo simulado para la key del reloj: guarda lo que recibe, como WatchWorkouts.setUpload.
 const DAY = 86_400_000;
 type Bridge = { WorkstationNative: Record<string, unknown>; __workstationFromNative: (s: string) => void; __uploads: string[] };
