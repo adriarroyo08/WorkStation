@@ -39,7 +39,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const [rawData, rawActive, ai] = await Promise.all([get('data'), get('active'), get<AiConfig>('ai')]);
         if (cancelled) return;
         const { data, active } = restoreTrainingState(rawData, rawActive);
-        if (rawData == null) await set('data', data);
+        await set('data', data);
         if (cancelled) return;
         setState({ data, active, ai: ai ?? defaultAi() });
         snapshotTimer = setTimeout(() => void dailySnapshot(data).catch(() => {}), 3000);
