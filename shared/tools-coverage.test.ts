@@ -1,6 +1,6 @@
 // Recorre todas las herramientas MCP y el cliente de IA con datos de ejemplo.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { chat, extractJsonBlock } from './ai';
+import { chat, extractCoachPlan, extractJsonBlock } from './ai';
 import { emptyData, findOrCreateExercise, mergeData, routineFromDraft } from './data';
 import { callTool, toolJsonSchema, TOOLS, type DataSource } from './mcp-tools';
 import type { WorkoutSet, WorkstationData } from './types';
@@ -122,5 +122,90 @@ describe('cliente de IA', () => {
     await expect(chat({ providerId: 'x', baseUrl: '', model: '', apiKey: '' }, [])).rejects.toThrow(/Configura/);
     expect(extractJsonBlock('texto ```json\n{"a":1}\n``` fin')).toEqual({ a: 1 });
     expect(extractJsonBlock('```json\n{roto\n```')).toBeUndefined();
+  });
+
+  it('chat aplica timeout, respeta AbortSignal del llamador y rechaza HTTP 200 no JSON', async () => {
+    const cfg = { providerId: 'x', baseUrl: 'https://api.test', model: 'm', apiKey: '' };
+
+    vi.stubGlobal('fetch', async () => new Response('<html>Gateway</html>', { status: 200 }));
+    await expect(chat(cfg, [{ role: 'user', content: 'hi' }])).rejects.toThrow(/no es JSON/i);
+
+    vi.stubGlobal('fetch', async () => new Response('', { status: 200 }));
+    await expect(chat(cfg, [{ role: 'user', content: 'hi' }])).rejects.toThrow(/no es JSON/i);
+
+    let capturedSignal: AbortSignal | undefined;
+    vi.stubGlobal(
+      'fetch',
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          capturedSignal = init?.signal;
+          init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+        }),
+    );
+    await expect(chat(cfg, [{ role: 'user', content: 'hi' }], undefined, 15)).rejects.toThrow(/Tiempo de espera agotado/i);
+    expect(capturedSignal?.aborted).toBe(true);
+
+    const caller = new AbortController();
+    setTimeout(() => caller.abort(new DOMException('Cancelado', 'AbortError')), 10);
+    await expect(chat(cfg, [{ role: 'user', content: 'hi' }], caller.signal, 500)).rejects.toThrow(/Cancelado|Abort/i);
+
+    const preAborted = new AbortController();
+    preAborted.abort(new DOMException('Ya cancelado', 'AbortError'));
+    const fNever = vi.fn();
+    vi.stubGlobal('fetch', fNever);
+    await expect(chat(cfg, [{ role: 'user', content: 'hi' }], preAborted.signal, 500)).rejects.toThrow(/Ya cancelado|Abort/i);
+    expect(fNever).not.toHaveBeenCalled();
+  });
+
+  it('extractCoachPlan valida rutinas y programas y descarta bloques incompletos o inválidos', () => {
+    const single = extractCoachPlan('Consejo\n```json\n{"name":" Torso A ","notes":"Fuerza","exercises":[{"name":"Press de banca (barra)","sets":4,"reps":8,"weight":null,"notes":null}]}\n```');
+    expect(single).toEqual({
+      type: 'routine',
+      routine: { name: 'Torso A', notes: 'Fuerza', exercises: [{ name: 'Press de banca (barra)', sets: 4, reps: 8 }] },
+    });
+    if (single?.type === 'routine') {
+      const saved = routineFromDraft(emptyData(), single.routine);
+      expect(saved.name).toBe('Torso A');
+      expect(saved.exercises[0].sets).toHaveLength(4);
+    }
+
+    const program = extractCoachPlan(
+      '```json\n{"program":"Torso/Pierna","routines":[{"name":"Torso","exercises":[{"name":"Dominadas","sets":3,"reps":8}]},{"name":"","exercises":[]},{"name":"Pierna","exercises":[{"name":"Sentadilla"}]}]}\n```',
+    );
+    expect(program).toEqual({
+      type: 'program',
+      program: 'Torso/Pierna',
+      routines: [
+        { name: 'Torso', exercises: [{ name: 'Dominadas', sets: 3, reps: 8 }] },
+        { name: 'Pierna', exercises: [{ name: 'Sentadilla', sets: 3 }] },
+      ],
+    });
+
+    const unnamedProgram = extractCoachPlan('```json\n{"routines":[{"name":"Día 1","exercises":[{"name":"Remo con barra","sets":3,"reps":10}]}]}\n```');
+    expect(unnamedProgram).toEqual({
+      type: 'program',
+      program: 'Programa del coach',
+      routines: [{ name: 'Día 1', exercises: [{ name: 'Remo con barra', sets: 3, reps: 10 }] }],
+    });
+
+    const invalids = [
+      'Sin bloque JSON',
+      '```json\n{"name":"Cortado"\n```',
+      '```json\n{"name":"Cortado"',
+      '```json\n{}\n```',
+      '```json\n[]\n```',
+      '```json\n{"name":"","exercises":[{"name":"Press de banca","sets":3}]}\n```',
+      '```json\n{"name":"   ","exercises":[{"name":"Press de banca","sets":3}]}\n```',
+      '```json\n{"name":"Vacía","exercises":[]}\n```',
+      '```json\n{"name":"Mala","exercises":["Press de banca"]}\n```',
+      '```json\n{"name":"Mala","exercises":[null]}\n```',
+      '```json\n{"name":"Mala","exercises":[{"name":"   ","sets":3}]}\n```',
+      '```json\n{"name":"Mala","exercises":[{"name":"Press de banca","sets":0}]}\n```',
+      '```json\n{"name":"Mala","exercises":[{"name":"Press de banca","sets":"tres"}]}\n```',
+      '```json\n{"program":null,"routines":[]}\n```',
+      '```json\n{"program":"PPL","routines":"no-array"}\n```',
+      '```json\n{"routines":[{"name":"","exercises":[]},{"name":"Sin ejercicios","exercises":[]}]}\n```',
+    ];
+    for (const msg of invalids) expect(extractCoachPlan(msg)).toBeUndefined();
   });
 });

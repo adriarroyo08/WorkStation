@@ -122,3 +122,89 @@ test('Coach reintenta con teclado, conserva el contexto y permite cancelar', asy
   const recovered: ChatMessage[] = [...attempted, { role: 'assistant', content: retryReply }];
   expect(requests).toEqual([[firstQuestion], attempted, attempted, attempted, [...recovered, { role: 'user', content: cancelled }], [...recovered, { role: 'user', content: last }]]);
 });
+
+test('Coach ignora JSON parcial o vacío y aborta al salir sin errores de consola', async ({ page, errors }) => {
+  void errors;
+  const consoleErrors: string[] = [];
+  const failedUrls: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') consoleErrors.push(m.text());
+  });
+  page.on('requestfailed', (req) => {
+    if (req.url().includes('/chat/completions')) failedUrls.push(req.url());
+  });
+
+  const replies = [
+    'Programa vacío:\n```json\n{"routines": []}\n```',
+    'Rutina sin ejercicios:\n```json\n{"name": "Sin ejercicios", "exercises": []}\n```',
+    'JSON truncado:\n```json\n{"name": "Incompleta", "exercises": [',
+    'Rutina válida:\n```json\n{"name": "Empuje rápido", "exercises": [{"name": "Press de banca (barra)", "sets": 3, "reps": 8}]}\n```',
+  ];
+  let idx = 0;
+  let releasePending!: () => void;
+  let pendingPromise = new Promise<void>((r) => {
+    releasePending = r;
+  });
+  let inFlightStarted = false;
+
+  await page.route('**/chat/completions', async (route) => {
+    const content = replies[idx++];
+    if (content !== undefined) {
+      await route.fulfill({ json: { choices: [{ message: { content } }] } });
+      return;
+    }
+    inFlightStarted = true;
+    await pendingPromise;
+    await route.abort().catch(() => {});
+  });
+
+  await seed(page, SAMPLE);
+  await tab(page, 'Perfil').click();
+  await page.getByRole('button', { name: /Coach IA/ }).click();
+
+  const input = page.getByRole('textbox', { name: 'Pregunta a tu coach' });
+  const send = async (question: string) => {
+    await input.fill(question);
+    await input.press('Enter');
+  };
+
+  await send('Dame un programa vacío');
+  await expect(page.getByText('Programa vacío:')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Guardar (rutina|programa)/i })).toHaveCount(0);
+
+  await send('Dame una rutina sin ejercicios');
+  await expect(page.getByText('Rutina sin ejercicios:')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Guardar (rutina|programa)/i })).toHaveCount(0);
+
+  await send('Dame un JSON cortado');
+  await expect(page.getByText(/JSON truncado:/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Guardar (rutina|programa)/i })).toHaveCount(0);
+
+  await send('Dame una rutina válida');
+  const saveBtn = page.getByRole('button', { name: 'Guardar rutina “Empuje rápido”' });
+  await expect(saveBtn).toBeVisible();
+  await saveBtn.click();
+  await expect(page.locator('.toast')).toContainText('Rutina "Empuje rápido" guardada en Entrenar.');
+
+  // Al salir hacia atrás con una petición en curso, se aborta sin errores de consola.
+  await send('Petición colgada al volver');
+  await expect.poll(() => inFlightStarted).toBe(true);
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await expect.poll(() => failedUrls.length).toBe(1);
+  releasePending();
+
+  // Al cambiar de pestaña con una petición en curso, también se aborta sin errores de consola.
+  inFlightStarted = false;
+  pendingPromise = new Promise<void>((r) => {
+    releasePending = r;
+  });
+  await page.getByRole('button', { name: /Coach IA/ }).click();
+  await page.getByRole('textbox', { name: 'Pregunta a tu coach' }).fill('Petición colgada al cambiar de pestaña');
+  await page.getByRole('textbox', { name: 'Pregunta a tu coach' }).press('Enter');
+  await expect.poll(() => inFlightStarted).toBe(true);
+  await tab(page, 'Entrenar').click();
+  await expect.poll(() => failedUrls.length).toBe(2);
+  releasePending();
+
+  expect(consoleErrors).toEqual([]);
+});
