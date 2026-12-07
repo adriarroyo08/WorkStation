@@ -2,7 +2,7 @@ import { del, get, set } from 'idb-keyval';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AiConfig } from '../../shared/ai';
 import { AI_PROVIDERS } from '../../shared/ai';
-import { restoreTrainingState } from '../../shared/startup';
+import { emptyData, normalizeData } from '../../shared/data';
 import type { Settings, Workout, WorkstationData } from '../../shared/types';
 import { isNative, native } from './native';
 import { dailySnapshot } from './backups';
@@ -29,30 +29,16 @@ const defaultAi = (): AiConfig => ({ providerId: 'gemini', baseUrl: AI_PROVIDERS
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<{ data: WorkstationData; active: Workout | null; ai: AiConfig } | null>(null);
-  const [startupError, setStartupError] = useState<Error | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    let snapshotTimer: ReturnType<typeof setTimeout> | undefined;
-    async function start() {
-      try {
-        const [rawData, rawActive, ai] = await Promise.all([get('data'), get('active'), get<AiConfig>('ai')]);
-        if (cancelled) return;
-        const { data, active } = restoreTrainingState(rawData, rawActive);
-        if (rawData == null) await set('data', data);
-        if (cancelled) return;
-        setState({ data, active, ai: ai ?? defaultAi() });
-        snapshotTimer = setTimeout(() => void dailySnapshot(data).catch(() => {}), 3000);
-      } catch (error) {
-        if (!cancelled) setStartupError(error instanceof Error ? error : new Error('No se pudo abrir el almacenamiento local.'));
-      }
-    }
-    void start();
-    void navigator.storage?.persist?.().catch(() => {});
-    return () => {
-      cancelled = true;
-      clearTimeout(snapshotTimer);
-    };
+    Promise.all([get('data'), get('active'), get('ai')]).then(([d, a, ai]) => {
+      const data = d ? normalizeData(d) : emptyData();
+      set('data', data);
+      setState({ data, active: a ?? null, ai: ai ?? defaultAi() });
+      // Copia diaria tras arrancar, cuando el navegador esté libre.
+      setTimeout(() => void dailySnapshot(data).catch(() => {}), 3000);
+    });
+    navigator.storage?.persist?.();
   }, []);
 
   const update = useCallback((fn: (d: WorkstationData) => void) => {
@@ -118,7 +104,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [theme]);
 
-  if (startupError) throw startupError;
   if (!state) return <div className="center muted">Cargando…</div>;
   // Unidad de peso activa para todo el árbol (se fija antes de renderizar a los hijos).
   setWeightUnit(state.data.settings.unit);
