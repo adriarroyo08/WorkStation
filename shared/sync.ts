@@ -20,23 +20,6 @@ const LISTS: ListCollection[] = ['workouts', 'routines', 'folders', 'exercises',
 
 export const recordKey = (c: Collection, id: string) => `${c}:${id}`;
 
-/** Las ediciones en memoria prevalecen sobre la copia leída de disco para la misma clave. */
-export function mergePending(stored: SyncRecord[], local: ReadonlyMap<string, SyncRecord>): Map<string, SyncRecord> {
-  const merged = new Map(stored.map((r) => [recordKey(r.collection, r.id), r]));
-  for (const [key, record] of local) merged.set(key, record);
-  return merged;
-}
-
-/** Cada operación espera a la anterior, incluso si esta falla. */
-export function createSyncQueue() {
-  let tail = Promise.resolve();
-  return (run: () => Promise<void>): Promise<void> => {
-    const next = tail.then(run);
-    tail = next.catch(() => {});
-    return next;
-  };
-}
-
 // Huella JSON de cada registro, para detectar cambios.
 export function snapshot(data: WorkstationData): Map<string, string> {
   const m = new Map<string, string>();

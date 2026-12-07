@@ -1,38 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { emptyData } from './data';
 import { trainingSummary } from './stats';
-import { applyRemote, createSyncQueue, diff, initialUpload, mergePending, rebaseSnapshot, recordKey, snapshot, validRemoteDoc, type Collection, type SyncRecord } from './sync';
+import { applyRemote, diff, initialUpload, rebaseSnapshot, recordKey, snapshot, validRemoteDoc, type Collection } from './sync';
 import type { Workout } from './types';
 
 const w = (id: string, name = id): Workout => ({ id, name, startedAt: '2026-10-01T10:00:00Z', exercises: [] });
-
-it('fusiona la cola de disco con las ediciones y borrados en memoria por clave', () => {
-  const workout: SyncRecord = { collection: 'workouts', id: 'one', doc: w('one'), deleted: false, client_updated_at: '2026-10-01T10:00:00Z' };
-  const onlyOnDisk = { ...workout, id: 'two', doc: w('two') };
-  const deleted = { ...workout, doc: null, deleted: true };
-  const onlyInMemory = { ...workout, id: 'three', doc: w('three') };
-  const local = new Map([['workouts:one', deleted], ['workouts:three', onlyInMemory]]);
-  expect([...mergePending([workout, onlyOnDisk], local).values()]).toEqual([deleted, onlyOnDisk, onlyInMemory]);
-});
-
-it('espera una pasada activa antes de ejecutar la siguiente, incluso si falla', async () => {
-  const enqueue = createSyncQueue();
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => { release = resolve; });
-  const first = enqueue(async () => {
-    await gate;
-    throw new Error('sin conexión');
-  });
-  const runSecond = vi.fn(async () => {});
-  const second = enqueue(runSecond);
-  await Promise.resolve();
-  expect(runSecond).not.toHaveBeenCalled();
-  const failure = expect(first).rejects.toThrow('sin conexión');
-  release();
-  await failure;
-  await second;
-  expect(runSecond).toHaveBeenCalledTimes(1);
-});
 
 describe('documentos remotos mal formados (auditoría de seguridad)', () => {
   const row = (collection: Collection, id: string, doc: unknown) => ({ collection, id, doc, deleted: false, client_updated_at: '2026-10-01T00:00:00Z' });

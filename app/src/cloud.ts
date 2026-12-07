@@ -5,7 +5,7 @@ import { apiKeyExpiry, type RecoveryApiKey } from '../../shared/api-keys';
 import type { RealtimeChannel, SupabaseClient, User } from '@supabase/supabase-js';
 import { del, get, set } from 'idb-keyval';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { applyRemote, createSyncQueue, diff, estimateClockOffset, initialUpload, mergePending, rebaseSnapshot, recordKey, snapshot, type SyncRecord } from '../../shared/sync';
+import { applyRemote, diff, estimateClockOffset, initialUpload, rebaseSnapshot, recordKey, snapshot, type SyncRecord } from '../../shared/sync';
 import type { WorkstationData } from '../../shared/types';
 import { useStore } from './store';
 import { emptyData } from '../../shared/data';
@@ -83,8 +83,6 @@ let userId: string | null = null;
 /** Mientras el diálogo de cambio de cuenta está abierto, nada se sube: iría a la cuenta nueva. */
 let switching = false;
 let pending = new Map<string, SyncRecord>();
-let loadingPending = false;
-const queueSync = createSyncQueue();
 /** Cambios pendientes que el servidor rechaza por tamaño o cuota: no se reenvían hasta que cambien o se pida a mano. */
 const blocked = new Map<string, { client_updated_at: string; code: SyncLimitCode }>();
 let cursor = '1970-01-01T00:00:00Z';
@@ -99,9 +97,7 @@ let getData: () => WorkstationData = () => {
 /** Aplica datos remotos sobre el estado más reciente del store (no sobre el del último render). */
 let applyData: (fn: (d: WorkstationData) => WorkstationData) => void = () => {};
 
-const savePending = async () => {
-  if (!loadingPending) await set('cloud-pending', [...pending.values()]);
-};
+const savePending = () => set('cloud-pending', [...pending.values()]);
 
 async function makeClient(): Promise<SupabaseClient | null> {
   if (!cfg.url || !cfg.anonKey) return null;
@@ -110,19 +106,14 @@ async function makeClient(): Promise<SupabaseClient | null> {
 }
 
 async function setup() {
-  loadingPending = true;
   const stored = await get<CloudConfig>('cloud-config');
   if (stored?.url && stored.anonKey) cfg = stored;
-  pending = mergePending((await get<SyncRecord[]>('cloud-pending')) ?? [], pending);
-  loadingPending = false;
-  await savePending();
+  pending = new Map(((await get<SyncRecord[]>('cloud-pending')) ?? []).map((r) => [recordKey(r.collection, r.id), r]));
   clockOffset = (await get<number>('cloud-clock-offset')) ?? 0;
   emit({ configured: !!(cfg.url && cfg.anonKey), pending: pending.size });
   client = await makeClient();
   if (!client) return emit({ status: 'off' });
-  const setupClient = client;
-  setupClient.auth.onAuthStateChange((e, session) => {
-    if (client !== setupClient) return;
+  client.auth.onAuthStateChange((e, session) => {
     if (e === 'PASSWORD_RECOVERY') emit({ recovery: true });
     const uid = session?.user.id ?? null;
     if (uid === userId) return;
@@ -218,8 +209,7 @@ async function onSignedIn(user: User): Promise<void> {
   await startSync(uid, email);
 }
 
-const startSync = (uid: string, email: string | null) => queueSync(async () => {
-  if (userId !== uid) return;
+async function startSync(uid: string, email: string | null) {
   // Otra cuenta en este dispositivo: no mezclar sus datos con los de la anterior sin preguntar.
   switching = true;
   try {
@@ -244,7 +234,7 @@ const startSync = (uid: string, email: string | null) => queueSync(async () => {
       await savePending(); // antes de marcar la primera vez como hecha: si la subida falla, la cola sobrevive
       await set(`cloud-init:${uid}`, true);
     }
-    await flushPass();
+    await flush();
   } catch (e) {
     emit({ status: 'error', error: (e as Error).message });
   }
@@ -253,7 +243,7 @@ const startSync = (uid: string, email: string | null) => queueSync(async () => {
     .channel(`records-${uid}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'records', filter: `user_id=eq.${uid}` }, () => schedule(pullOnly, 400))
     .subscribe();
-});
+}
 
 // Descarga lo nuevo desde el último cursor y lo aplica. Devuelve las claves remotas vistas.
 async function pull(): Promise<Set<string>> {
@@ -301,8 +291,7 @@ async function pull(): Promise<Set<string>> {
   return seen;
 }
 
-async function flushPass(retryBlocked = false) {
-  if (retryBlocked) blocked.clear();
+async function flush() {
   if (switching || state.consent !== 'ok' || !client || !userId) return;
   if (!navigator.onLine) return emit({ status: 'offline', pending: pending.size });
   emit({ status: 'syncing' });
@@ -337,21 +326,12 @@ async function flushPass(retryBlocked = false) {
   }
 }
 
-const flush = () => queueSync(() => flushPass());
-
-const canPullRealtime = () => navigator.onLine && !switching && state.consent === 'ok' && !!client && !!userId;
 const pullOnly = async () => {
-  if (!canPullRealtime()) return;
-  const uid = userId;
-  const realtimeClient = client;
-  await queueSync(async () => {
-    if (!canPullRealtime() || userId !== uid || client !== realtimeClient) return;
-    try {
-      await pull();
-    } catch (e) {
-      if (canPullRealtime() && userId === uid && client === realtimeClient) emit({ status: 'error', error: (e as Error).message });
-    }
-  });
+  try {
+    await pull();
+  } catch (e) {
+    emit({ status: 'error', error: (e as Error).message });
+  }
 };
 
 const timers = new Map<() => Promise<void>, ReturnType<typeof setTimeout>>();
@@ -365,18 +345,14 @@ export const WATCH_KEY_NAME = 'Reloj (subida automática)';
 
 export const cloud = {
   config: () => cfg,
-  configure(c: CloudConfig) {
-    ready = queueSync(async () => {
-      cfg = { url: c.url.trim().replace(/\/$/, ''), anonKey: c.anonKey.trim() };
-      await set('cloud-config', cfg);
-      channel?.unsubscribe();
-      client = null;
-      userId = null;
-      resumeConsent = null;
-      emit({ consent: 'ok' });
-      await setup();
-    });
-    return ready;
+  async configure(c: CloudConfig) {
+    cfg = { url: c.url.trim().replace(/\/$/, ''), anonKey: c.anonKey.trim() };
+    await set('cloud-config', cfg);
+    channel?.unsubscribe();
+    userId = null;
+    resumeConsent = null;
+    emit({ consent: 'ok' });
+    await setup();
   },
   async signUp(email: string, password: string, consent: HealthConsent | null = null) {
     await ready;
@@ -478,8 +454,9 @@ export const cloud = {
   },
   /** A petición del usuario se reintenta también lo rechazado (puede haber liberado espacio). Devuelve si ha ido bien. */
   async syncNow() {
+    blocked.clear();
     await retryConsent();
-    await queueSync(() => flushPass(true));
+    await flush();
     return state.status !== 'error';
   },
   /** ¿Hay sesión iniciada? (los cambios locales se replican en los demás dispositivos) */
@@ -558,7 +535,7 @@ export function useCloudSync() {
         if (next !== base && prev.current) prev.current = rebaseSnapshot(prev.current, base, next);
         return next;
       });
-    ready = queueSync(setup).catch((e) => emit({ status: 'error', error: String(e) }));
+    ready = setup().catch((e) => emit({ status: 'error', error: String(e) }));
     const online = () => {
       void retryConsent();
       schedule(flush, 200);
@@ -575,7 +552,7 @@ export function useCloudSync() {
     }
     const changes = diff(prev.current, d, serverNow());
     prev.current = snapshot(d);
-    if (!changes.length || (!state.configured && !loadingPending)) return;
+    if (!changes.length || !state.configured) return;
     for (const r of changes) pending.set(recordKey(r.collection, r.id), r);
     emit({ pending: pending.size });
     savePending();
