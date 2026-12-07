@@ -5,11 +5,15 @@ import { DEFAULT_EXDB, fetchExdbGif, fetchExdbList, type ExdbConfig, type ExdbEx
 
 let config: ExdbConfig = DEFAULT_EXDB;
 const subs = new Set<() => void>();
-get<ExdbConfig>('exdb').then((c) => {
-  if (c) {
-    config = { ...DEFAULT_EXDB, ...c };
-    subs.forEach((f) => f());
-  }
+async function loadConfig() {
+  const c = await get<ExdbConfig>('exdb');
+  if (!c) return;
+  config = { ...DEFAULT_EXDB, ...c };
+  subs.forEach((f) => f());
+}
+
+void loadConfig().catch(() => {
+  // La configuración es opcional; StoreProvider se encarga del rescate si falla IndexedDB.
 });
 
 export const exdb = {
