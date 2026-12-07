@@ -340,6 +340,20 @@ Se define un conjunto de 6 capturas secuenciales en resolución nativa de 1080 x
 +-----+---------------------------+---------------------------------------+----------------------------+
 ```
 
+#### Capturas verificadas de Smartphone (`docs/tienda/`, `1080 × 2400 px`, PNG 24-bit sin alfa)
+
+Documentación de captura, pasos reproducibles y auditoría visual en [docs/tienda/README.md](tienda/README.md):
+
+| Núm. | Archivo en repositorio | Pantalla real capturada |
+| :--- | :--- | :--- |
+| 01 | [tienda/movil-01-entreno-vivo.png](tienda/movil-01-entreno-vivo.png) | Diario en vivo (`WorkoutLogger`) con Press de banca, RIR y descanso |
+| 02 | [tienda/movil-02-dominadas-peso-corporal.png](tienda/movil-02-dominadas-peso-corporal.png) | Ficha de Dominadas con desglose de peso corporal y lastre |
+| 03 | [tienda/movil-03-catalogo-evidencia.png](tienda/movil-03-catalogo-evidencia.png) | Mapa anatómico de Sentadilla, activación muscular y fuentes científicas |
+| 04 | [tienda/movil-04-resumen-entreno.png](tienda/movil-04-resumen-entreno.png) | Resumen de fin de sesión (`8,4 t`, récords y comparativa) |
+| 05 | [tienda/movil-05-medidas-corporales.png](tienda/movil-05-medidas-corporales.png) | Evolución de medidas corporales y gráfica de 3 meses (`80,2 → 78,5 kg`) |
+| 06 | [tienda/movil-06-biblioteca-cientifica.png](tienda/movil-06-biblioteca-cientifica.png) | Artículo científico offline *Volumen semanal e hipertrofia* con citas DOI |
+| 07 | [tienda/movil-07-historial.png](tienda/movil-07-historial.png) | Historial mensual de entrenamientos con siluetas musculares y récords |
+
 ### 7.2. Guion de Capturas para Smartwatch Wear OS
 
 Se define un conjunto de 5 capturas en formato cuadrado de 450 x 450 px (relación 1:1), correspondientes a la interfaz real de [WatchUi.kt](../android/wear/src/main/java/com/workstation/app/WatchUi.kt):
@@ -372,6 +386,16 @@ Se define un conjunto de 5 capturas en formato cuadrado de 450 x 450 px (relaci�
 +-----+---------------------------+---------------------------------------+----------------------------+
 ```
 
+#### Capturas verificadas de Wear OS (`docs/tienda/`, `450 × 450 px`, relación 1:1, sin marco)
+
+| Núm. | Archivo en repositorio | Pantalla real capturada (`WatchUi.kt`) |
+| :--- | :--- | :--- |
+| 01 | [tienda/wear-01-inicio.png](tienda/wear-01-inicio.png) | `HomeScreen`: Entreno vacío y rutina `Torso Fuerza A` con silueta muscular |
+| 02 | [tienda/wear-02-serie-activa.png](tienda/wear-02-serie-activa.png) | `SetScreen`: Serie activa (`85 kg × 6`), referencia anterior y `128 ppm` |
+| 03 | [tienda/wear-03-descanso.png](tienda/wear-03-descanso.png) | `RestScreen`: Cuenta atrás circular (`1:44`), `134 ppm` y controles `−15`/`+15` |
+| 04 | [tienda/wear-04-ejercicios-sesion.png](tienda/wear-04-ejercicios-sesion.png) | `ExercisesScreen`: Lista de ejercicios de la sesión autónoma en reloj |
+| 05 | [tienda/wear-05-resumen-entreno.png](tienda/wear-05-resumen-entreno.png) | `SummaryScreen`: Resumen al finalizar (`52:26`, `22 series`, `8420 kg`) |
+
 ---
 
 ## 8. Procedimiento de Verificación y Tareas Exclusivas de Adrián
@@ -398,7 +422,7 @@ flowchart TD
 - [ ] **Aportar buzón de soporte:** Introducir la dirección de correo electrónico pública de contacto (**[Adrián]**).
 - [ ] **Publicar URL de privacidad:** Alojar la política de privacidad accesible por HTTPS en un servidor público y enlazarla en Play Console (**[Adrián]**).
 - [ ] **Confirmar declaración DSA:** Verificar en el panel de Play Console la casilla de "No comerciante", coherente con la gratuidad de la beta.
-- [ ] **Revisar capturas de tienda:** Comprobar que las imágenes capturadas en los dispositivos reales coinciden con los formatos y el guion ficticio especificado en la sección 7.
+- [ ] **Revisar capturas de tienda y aportar activos de marca:** Comprobar las capturas generadas en [docs/tienda/README.md](tienda/README.md) y aportar el icono oficial (`512 × 512 px`), el gráfico de funciones (`1024 × 500 px`) y la firma de publicación (**[Adrián]**).
 - [ ] **Configurar factor de forma Wear OS:** En *Configuración avanzada > Factores de forma*, habilitar Wear OS y vincular el paquete `:wear:bundleRelease`.
 
 ---
@@ -408,6 +432,7 @@ flowchart TD
 - [ROADMAP.md](../ROADMAP.md) — Planificación estratégica y calendario de la beta cerrada (febrero de 2027).
 - [PRIVACY.md](../PRIVACY.md) — Política de privacidad general de WorkStation.
 - [docs/plan-beta.md](plan-beta.md) — Plan de pruebas y protocolo de la beta cerrada para Google Play y Wear OS.
+- [docs/tienda/README.md](tienda/README.md) — Inventario verificado, pasos reproducibles y auditoría de las capturas de móvil y Wear OS.
 - [docs/declaraciones-play.md](declaraciones-play.md) — Borradores de Seguridad de los datos y declaración de apps de salud.
 - [docs/seguridad.md](seguridad.md) — Auditoría de seguridad técnica, RLS y gestión de claves.
 - [app/src/native.ts](../app/src/native.ts) — Puente nativo entre la interfaz web y el sistema Android.
