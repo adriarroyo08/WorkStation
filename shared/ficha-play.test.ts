@@ -4,6 +4,21 @@ import { describe, expect, it } from 'vitest';
 
 const DOC_PATH = path.resolve(__dirname, '../docs/ficha-play.md');
 const PLAN_BETA_PATH = path.resolve(__dirname, '../docs/plan-beta.md');
+const STORE_DIR = path.resolve(__dirname, '../docs/tienda');
+const STORE_README_PATH = path.join(STORE_DIR, 'README.md');
+
+function readPngHeader(filePath: string) {
+  const buf = fs.readFileSync(filePath);
+  const sig = buf.subarray(0, 8);
+  expect(sig.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))).toBe(true);
+  expect(buf.toString('ascii', 12, 16)).toBe('IHDR');
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+    bitDepth: buf.readUInt8(24),
+    colorType: buf.readUInt8(25), // 2 = RGB (24-bit sin alfa)
+  };
+}
 
 describe('ficha de Google Play y Wear OS para la beta cerrada (issue #161)', () => {
   it('el documento docs/ficha-play.md existe y tiene contenido sustancial', () => {
@@ -177,5 +192,71 @@ describe('ficha de Google Play y Wear OS para la beta cerrada (issue #161)', () 
     const content = fs.readFileSync(DOC_PATH, 'utf8');
     expect(content).toContain('No constituye publicación efectiva');
     expect(content).toContain('aprobación expresa de **[Adrián]**');
+  });
+
+  it('docs/tienda/ contiene capturas válidas de móvil (1080x2400) y Wear OS (450x450) sin canal alfa y enlazadas desde ficha-play.md', () => {
+    expect(fs.existsSync(STORE_README_PATH)).toBe(true);
+    const readme = fs.readFileSync(STORE_README_PATH, 'utf8');
+    const ficha = fs.readFileSync(DOC_PATH, 'utf8');
+
+    const phoneFiles = [
+      'movil-01-entreno-vivo.png',
+      'movil-02-dominadas-peso-corporal.png',
+      'movil-03-catalogo-evidencia.png',
+      'movil-04-resumen-entreno.png',
+      'movil-05-medidas-corporales.png',
+      'movil-06-biblioteca-cientifica.png',
+      'movil-07-historial.png',
+    ];
+    const wearFiles = [
+      'wear-01-inicio.png',
+      'wear-02-serie-activa.png',
+      'wear-03-descanso.png',
+      'wear-04-ejercicios-sesion.png',
+      'wear-05-resumen-entreno.png',
+    ];
+
+    expect(phoneFiles.length).toBeGreaterThanOrEqual(2);
+    expect(phoneFiles.length).toBeLessThanOrEqual(8);
+    expect(wearFiles.length).toBeGreaterThanOrEqual(1);
+    expect(wearFiles.length).toBeLessThanOrEqual(8);
+
+    for (const file of phoneFiles) {
+      const p = path.join(STORE_DIR, file);
+      expect(fs.existsSync(p), `Falta captura de móvil: ${file}`).toBe(true);
+      const info = readPngHeader(p);
+      expect(info.width).toBe(1080);
+      expect(info.height).toBe(2400);
+      expect(info.bitDepth).toBe(8);
+      expect(info.colorType).toBe(2);
+      expect(readme).toContain(file);
+      expect(ficha).toContain(`tienda/${file}`);
+    }
+
+    for (const file of wearFiles) {
+      const p = path.join(STORE_DIR, file);
+      expect(fs.existsSync(p), `Falta captura de Wear OS: ${file}`).toBe(true);
+      const info = readPngHeader(p);
+      expect(info.width).toBe(450);
+      expect(info.height).toBe(450);
+      expect(info.bitDepth).toBe(8);
+      expect(info.colorType).toBe(2);
+      expect(readme).toContain(file);
+      expect(ficha).toContain(`tienda/${file}`);
+    }
+
+    expect(readme).toContain('Medium_Phone_API_36.1');
+    expect(readme).toContain('TicWatch-test');
+    expect(readme).toContain('[Adrián]');
+    expect(ficha).toContain('tienda/README.md');
+
+    for (const match of readme.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)) {
+      const target = match[2];
+      if (target.startsWith('#') || target.startsWith('http://') || target.startsWith('https://')) continue;
+      const cleanTarget = target.split('#')[0];
+      if (!cleanTarget) continue;
+      const resolved = path.resolve(STORE_DIR, cleanTarget);
+      expect(fs.existsSync(resolved), `Enlace relativo roto en docs/tienda/README.md: ${target}`).toBe(true);
+    }
   });
 });
