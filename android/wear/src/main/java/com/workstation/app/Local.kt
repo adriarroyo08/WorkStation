@@ -163,6 +163,7 @@ fun LWorkout.toActive(lib: Library?): Active {
 
 private fun JSONObject.dbl(k: String): Double? = if (has(k) && !isNull(k)) optDouble(k) else null
 private fun JSONObject.int(k: String): Int? = if (has(k) && !isNull(k)) optInt(k) else null
+private fun JSONObject.lng(k: String): Long? = if (has(k) && !isNull(k)) optLong(k) else null
 private fun JSONObject.str(k: String): String? = if (has(k) && !isNull(k)) optString(k) else null
 private fun JSONArray.objs(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
 private fun iso(ms: Long) = Instant.ofEpochMilli(ms).toString()
@@ -190,7 +191,7 @@ fun parseLibrary(json: String): Library? = runCatching {
     )
 }.getOrNull()
 
-private fun parseRecent(r: JSONObject) = Recent(r.getString("id"), r.getString("name"), r.getLong("start"), if (r.has("end")) r.optLong("end") else null, r.optInt("sets"), r.optDouble("volume", 0.0))
+private fun parseRecent(r: JSONObject) = Recent(r.getString("id"), r.getString("name"), r.getLong("start"), r.lng("end"), r.optInt("sets"), r.optDouble("volume", 0.0))
 
 private fun Recent.toJson() = JSONObject().put("id", id).put("name", name).put("start", start).put("sets", sets).put("volume", volume).apply { end?.let { put("end", it) } }
 
@@ -228,7 +229,7 @@ fun LWorkout.toJson(local: Boolean): JSONObject = JSONObject().apply {
 }
 
 // Como summarizeHeartRate (shared/session.ts): descarta lecturas imposibles y deja como mucho ~360 puntos.
-private fun heartRateSummary(samples: List<Pair<Int, Int>>): JSONObject? {
+internal fun heartRateSummary(samples: List<Pair<Int, Int>>): JSONObject? {
     val ok = samples.filter { it.first >= 0 && it.second in 30..240 }
     if (ok.size < 2) return null
     val bpms = ok.map { it.second }
@@ -252,7 +253,7 @@ fun parseLocalWorkout(json: String): LWorkout? = runCatching {
                 LSet(s.optString("type", "normal"), s.dbl("weight"), s.int("reps"), s.int("durationSec"), s.optBoolean("done"))
             })
         },
-        restEnd = if (o.has("restEnd")) o.optLong("restEnd") else null,
+        restEnd = o.lng("restEnd"),
         restTotal = o.optInt("restTotal"),
         hr = o.optJSONArray("hr")?.let { a -> (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } } }.orEmpty(),
     )
