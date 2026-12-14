@@ -328,7 +328,7 @@ export default function RoutineEditor({ initial, onClose }: { initial: Routine; 
       {r.exercises.some((e) => ['weight_reps', 'reps', 'assisted'].includes(ex.get(e.exerciseId)?.kind ?? 'weight_reps')) && (
         <p className="small muted">Con un rango, la app te sugiere subir peso cuando llegues al máximo en todas las series.</p>
       )}
-      <button className="primary full icon-btn touch-target" onClick={() => setPicker({})}>
+      <button className="primary full icon-btn" onClick={() => setPicker({})}>
         <Plus size={18} strokeWidth={2.6} /> Añadir ejercicio
       </button>
       {exists && (
