@@ -25,7 +25,7 @@ for (const [width, height] of [[390, 844], [1280, 800]]) {
       }
 
       await check('Carpeta');
-      await page.screenshot({ path: info.outputPath('carpeta.png'), scale: 'css' });
+      await page.screenshot({ path: info.outputPath('carpeta.png'), scale: 'css', animations: 'disabled' });
       await tab(page, 'Historial').click();
       await check('Lista');
       await page.keyboard.press('Tab');
@@ -34,13 +34,13 @@ for (const [width, height] of [[390, 844], [1280, 800]]) {
       await check('Calendario');
       await page.keyboard.press('Enter');
       await expect(page.locator('.calendar')).toBeVisible();
-      await page.screenshot({ path: info.outputPath('historial.png'), scale: 'css' });
+      await page.screenshot({ path: info.outputPath('historial.png'), scale: 'css', animations: 'disabled' });
       await button('Lista').click();
       await expect(page.locator('.calendar')).toBeHidden();
       await tab(page, 'Entrenar').click();
       await button('Empezar entrenamiento vacío').click();
       await check('Añadir ejercicio');
-      await page.screenshot({ path: info.outputPath('ejercicio.png'), scale: 'css' });
+      await page.screenshot({ path: info.outputPath('ejercicio.png'), scale: 'css', animations: 'disabled' });
     });
   }
 }
