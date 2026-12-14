@@ -5,7 +5,7 @@ import { DEFAULT_EXERCISES } from './exercises';
 import { HEVY_EXERCISES, importHevyCsv, parseCsv } from './hevy';
 import { period, periodReport, weekStreak } from './reports';
 import { estimate1RM, prEvents, repRecords, muscleSets } from './stats';
-import { instantiateProgram, PROGRAMS } from './templates';
+import { instantiateProgram, PROGRAM_PICKER_SUMMARY, PROGRAMS } from './templates';
 import { platesFor, warmupSets } from './tools';
 import type { Workout, WorkstationData } from './types';
 
@@ -115,6 +115,24 @@ describe('datos', () => {
     const ids = new Set(DEFAULT_EXERCISES.map((e) => e.id));
     for (const p of PROGRAMS) for (const r of instantiateProgram(p).routines) for (const e of r.exercises) expect(ids.has(e.exerciseId), `${p.id}: ${e.exerciseId}`).toBe(true);
   });
+  it('siglas y anglicismos de programas tienen equivalente en castellano sin renombrar datos guardados', () => {
+    expect(PROGRAM_PICKER_SUMMARY).toMatch(/cuerpo completo.*full body/i);
+    expect(PROGRAM_PICKER_SUMMARY).toMatch(/5×5.*5 series de 5/i);
+    expect(PROGRAM_PICKER_SUMMARY).toMatch(/empuje,\s*tirón y pierna.*PPL/i);
+
+    const byId = new Map(PROGRAMS.map((p) => [p.id, p]));
+    expect(byId.get('fullbody-3')?.subtitle).toMatch(/todo el cuerpo.*full body/i);
+    expect(byId.get('stronglifts-5x5')?.subtitle).toMatch(/5 series de 5 repeticiones/i);
+    expect(byId.get('stronglifts-5x5')?.description).toMatch(/5 series de 5 repeticiones/i);
+    expect(byId.get('ppl-6')?.name).toContain('Empuje / Tirón / Pierna (PPL)');
+    expect(byId.get('arnold-split')?.subtitle).toMatch(/división|dividida/i);
+
+    // Los nombres guardados de carpetas y rutinas no cambian.
+    expect(instantiateProgram(byId.get('fullbody-3')!).folder.name).toBe('Cuerpo completo 3 días');
+    expect(instantiateProgram(byId.get('stronglifts-5x5')!).folder.name).toBe('Fuerza 5×5');
+    expect(instantiateProgram(byId.get('stronglifts-5x5')!).routines.map((r) => r.name)).toEqual(['5×5 A', '5×5 B']);
+    expect(instantiateProgram(byId.get('arnold-split')!).folder.name).toBe('Arnold split');
+  });
   it('guardar como rutina y repetir', () => {
     const src = w('a', '2026-10-01T10:00:00Z', 'press-banca', [[80, 8]]);
     expect(routineFromWorkout(src).exercises[0].sets[0]).toMatchObject({ weight: 80, reps: 8 });
@@ -131,7 +149,12 @@ describe('datos', () => {
   it('CSV de Hevy: rutinas desde el último entreno de cada una, sin duplicar ni pisar las tuyas', () => {
     const h = '"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"\n';
     const row = (t: string, date: string, ex: string, kg: number) => `"${t}","${date}","","","${ex}","","",0,"normal",${kg},8,"","",""\n`;
-    const csv = h + row('Push', '10 Oct 2026, 18:00', 'Press de banca (barra)', 80) + row('Push', '17 Oct 2026, 18:00', 'Press de banca (barra)', 85) + row('Push', '17 Oct 2026, 18:00', 'Fondos', 0) + row('Pierna', '12 Oct 2026, 18:00', 'Sentadilla (barra)', 100);
+    const csv =
+      h +
+      row('Push', '10 Oct 2026, 18:00', 'Press de banca (barra)', 80) +
+      row('Push', '17 Oct 2026, 18:00', 'Press de banca (barra)', 85) +
+      row('Push', '17 Oct 2026, 18:00', 'Fondos', 0) +
+      row('Pierna', '12 Oct 2026, 18:00', 'Sentadilla (barra)', 100);
     const d = emptyData();
     d.routines.push({ id: 'mia', name: 'pierna', exercises: [] });
     expect(importHevyCsv(d, csv)).toEqual({ workouts: 3, routines: 1 });
@@ -185,7 +208,10 @@ describe('activación muscular', () => {
     expect(Object.keys(ACTIVATION).filter((id) => !ids.has(id))).toEqual([]);
     for (const e of DEFAULT_EXERCISES) {
       expect(ACTIVATION[e.id], e.id).toBeTruthy();
-      expect(parseActivation(ACTIVATION[e.id]).every((x) => x.pct > 0 && x.pct <= 100), e.id).toBe(true);
+      expect(
+        parseActivation(ACTIVATION[e.id]).every((x) => x.pct > 0 && x.pct <= 100),
+        e.id,
+      ).toBe(true);
       const acts = exerciseActivation(e);
       expect(acts.find((a) => a.group === e.muscle)?.pct, e.id).toBe(acts[0].pct);
     }
