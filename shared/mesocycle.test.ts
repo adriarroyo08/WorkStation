@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { emptyData, normalizeData } from './data';
 import {
   MESO_TEMPLATES,
+  lastProgramResult,
   liftPlan,
   mesocycleError,
   mesocycleFromTemplate,
@@ -50,6 +51,32 @@ function program(meso?: Partial<Mesocycle>): WorkstationData {
   d.folders.push({ id: 'f', name: 'Bloque', mesocycle: { ...m, ...meso } });
   return d;
 }
+
+describe('última marca del programa', () => {
+  const session = (day: number, id = 'a'): Workout => ({
+    ...done(String(day), new Date(Date.parse(START) + day * 86400000).toISOString(), id),
+    program: { folderId: 'f', week: 0, phase: 'acumulacion', lifts: [] },
+  });
+
+  it('elige la última sesión de la misma variante y bloque aunque el historial esté desordenado', () => {
+    const d = program();
+    d.workouts = [session(2), session(1), session(3, 'b'), { ...session(4), program: undefined }];
+    expect(lastProgramResult(d, d.routines[0])).toEqual({ date: session(2).startedAt, sets: 1, volume: 400 });
+  });
+
+  it('omite la marca sin historial del bloque actual', () => {
+    const d = program();
+    expect(lastProgramResult(d, d.routines[0])).toBeUndefined();
+    d.workouts = [session(-1), { ...session(1), program: { ...session(1).program!, folderId: 'otra' } }];
+    expect(lastProgramResult(d, d.routines[0])).toBeUndefined();
+  });
+
+  it('ignora sesiones sin finalizar aunque tengan series hechas', () => {
+    const d = program();
+    d.workouts = [{ ...session(1), endedAt: undefined }];
+    expect(lastProgramResult(d, d.routines[0])).toBeUndefined();
+  });
+});
 
 afterEach(() => setWeightUnit('kg'));
 

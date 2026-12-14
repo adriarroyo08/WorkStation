@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ask } from '../dialog';
-import { activeProgram, mesoProgress, PHASE_LABELS, programForRoutine, workoutForRoutine } from '../../../shared/mesocycle';
+import { activeProgram, lastProgramResult, mesoProgress, PHASE_LABELS, programForRoutine, workoutForRoutine } from '../../../shared/mesocycle';
 import type { Routine } from '../../../shared/types';
 import { uid } from '../../../shared/types';
 import { hasPendingData } from '../../../shared/session';
@@ -12,7 +12,7 @@ import { useStore } from '../store';
 import { BatteryCharging, CalendarRange, ChevronDown, ChevronRight, Copy, Download, FolderInput, FolderPlus, Link2, MoreHorizontal, Pencil, Play, Plus, Search, Share2, Trash2 } from 'lucide-react';
 import BodyMap, { SessionMap } from './BodyMap';
 import { haptic, Sheet, useLongPress, useScrollTop, WeekStrip } from './ui';
-import { fmtWeight } from '../../../shared/units';
+import { fmtMass, fmtWeight } from '../../../shared/units';
 import { shareRoutineLink } from './SharedRoutine';
 import { native } from '../native';
 import ProgramSheet from './Program';
@@ -148,6 +148,17 @@ function Today() {
   );
 }
 
+function ProgramResult({ routine }: { routine: Routine }) {
+  const result = lastProgramResult(useStore().data, routine);
+  if (!result) return null;
+  return (
+    <small className="muted">
+      Última marca · {new Date(result.date).toLocaleDateString('es-ES')} · {result.sets} {result.sets === 1 ? 'serie' : 'series'}
+      {result.volume > 0 && ' · ' + fmtMass(result.volume)}
+    </small>
+  );
+}
+
 // Lo protagonista de la pantalla: la siguiente rutina con los músculos que va a trabajar.
 function TodayHero({ routine, folder, last }: { routine: Routine; folder?: string; last?: string }) {
   const store = useStore();
@@ -187,7 +198,7 @@ function TodayHero({ routine, folder, last }: { routine: Routine; folder?: strin
               ))}
             </ul>
           )}
-          {last && <small className="muted">Última vez {ago(last)}</small>}
+          {program ? <ProgramResult routine={routine} /> : last && <small className="muted">Última vez {ago(last)}</small>}
         </div>
       </div>
       <button className="primary big icon-btn today-go" onClick={() => (haptic(), launchWorkout(store, workoutForRoutine(store.data, routine)))} disabled={!routine.exercises.length}>
@@ -359,6 +370,7 @@ function Home({ onNewRoutine, onEdit, onExplore, onNews }: { onNews: () => void;
                         {minutes ? ` · ~${minutes} min` : ''}
                       </div>
                       <p className="muted small">{r.exercises.map((e) => exName.get(e.exerciseId) ?? e.exerciseId).join(', ') || 'Sin ejercicios'}</p>
+                      <ProgramResult routine={r} />
                     </div>
                     <button className="link" aria-label={`Empezar rutina ${r.name}`} onClick={() => launchWorkout(store, workoutForRoutine(data, r))} disabled={!r.exercises.length}>
                       Empezar

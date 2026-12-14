@@ -10,6 +10,7 @@ export const CHANGELOG: Release[] = [
     version: '1.25.0',
     date: '2026-11-12',
     items: [
+      'Antes de empezar una rutina del programa puedes ver la fecha, las series y el volumen de la última sesión de esa rutina.',
       'Antes de sincronizar tus medidas corporales y tu pulso te pedimos tu consentimiento explícito, al crear la cuenta o una sola vez si ya la tenías.',
       'Si falla una consulta del Coach IA, puedes reintentar la pregunta sin duplicarla en la conversación.',
       'Si falla el almacenamiento al arrancar, puedes recargar la app o intentar descargar una copia de tus datos.',
