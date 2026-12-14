@@ -6,7 +6,6 @@ import { uid } from '../../../shared/types';
 import { hasPendingData } from '../../../shared/session';
 import { MUSCLE_LABELS } from '../../../shared/exercises';
 import { muscleRecovery, nextRoutine } from '../../../shared/planning';
-import { PROGRAM_PICKER_SUMMARY } from '../../../shared/templates';
 import { sessionMuscles } from '../../../shared/muscle-detail';
 import { discardActive, finishActive, launchEmpty, launchWorkout, summary, useSummary } from '../controller';
 import { useStore } from '../store';
@@ -245,11 +244,12 @@ function Home({ onNewRoutine, onEdit, onExplore, onNews }: { onNews: () => void;
           <h2>Bienvenido a Workstation</h2>
           <p className="small muted">Elige un programa, trae tu historial o empieza un entrenamiento vacío y añade ejercicios sobre la marcha.</p>
           <button className="line" onClick={onExplore}>
-            <Search size={18} className="tile-ico" aria-hidden="true" />
+            <Search size={18} className="tile-ico" />
             <span className="grow left">
-              <b>Elegir un programa</b> <small className="muted">{PROGRAM_PICKER_SUMMARY}</small>
+              <b>Elegir un programa</b>
+              <small className="muted">Full body, 5×5, PPL, Torso/Pierna…</small>
             </span>
-            <ChevronRight size={16} className="muted" aria-hidden="true" />
+            <ChevronRight size={16} className="muted" />
           </button>
           <button
             className="line"
@@ -268,11 +268,12 @@ function Home({ onNewRoutine, onEdit, onExplore, onNews }: { onNews: () => void;
               input.click();
             }}
           >
-            <Download size={18} className="tile-ico" aria-hidden="true" />
+            <Download size={18} className="tile-ico" />
             <span className="grow left">
-              <b>Importar mi historial de Hevy</b> <small className="muted">Hevy → Perfil → Ajustes → Exportar entrenamientos (CSV)</small>
+              <b>Importar mi historial de Hevy</b>
+              <small className="muted">Hevy → Perfil → Ajustes → Exportar entrenamientos (CSV)</small>
             </span>
-            <ChevronRight size={16} className="muted" aria-hidden="true" />
+            <ChevronRight size={16} className="muted" />
           </button>
         </div>
       )}

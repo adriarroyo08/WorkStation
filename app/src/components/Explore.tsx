@@ -16,7 +16,6 @@ export default function Explore({ onBack }: { onBack: () => void }) {
       <section>
         <Back onClick={() => setSel(null)} />
         <h1>{sel.name}</h1>
-        {sel.subtitle && <p className="muted small">{sel.subtitle}</p>}
         <p className="muted small">
           {sel.level} · {sel.daysPerWeek} días/semana · {sel.goal} · {sel.equipment}
         </p>
@@ -61,7 +60,6 @@ export default function Explore({ onBack }: { onBack: () => void }) {
       {PROGRAMS.map((p) => (
         <button key={p.id} className="card full left" onClick={() => setSel(p)}>
           <b>{p.name}</b>
-          {p.subtitle && <div className="muted small">{p.subtitle}</div>}
           <div className="muted small">
             {p.level} · {p.daysPerWeek} días/semana · {p.goal}
           </div>
