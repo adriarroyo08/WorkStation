@@ -10,6 +10,7 @@ export const CHANGELOG: Release[] = [
     version: '1.25.0',
     date: '2026-11-12',
     items: [
+      'En Historial y Entrenar es más fácil tocar Lista, Calendario, Carpeta y Añadir ejercicio.',
       'La sincronización conserva tus cambios pendientes al abrir la app y procesa en orden las solicitudes simultáneas.',
       'Si falla la carga del catálogo de ejercicios, puedes reintentarla sin recargar la app.',
       'Antes de sincronizar tus medidas corporales y tu pulso te pedimos tu consentimiento explícito, al crear la cuenta o una sola vez si ya la tenías.',
