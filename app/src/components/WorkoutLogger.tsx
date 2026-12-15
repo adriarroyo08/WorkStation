@@ -519,7 +519,7 @@ export default function WorkoutLogger({
         <Plus size={18} strokeWidth={2.6} /> Añadir ejercicio
       </button>
       <button
-        className="danger full"
+        className={`danger full touch-target${mode === 'live' && !w.exercises.some((e) => e.sets.some((x) => x.done)) ? ' discard-apart' : ''}`}
         onClick={async () => (await ask.confirm(mode === 'live' ? '¿Descartar este entrenamiento?' : '¿Descartar los cambios?', { ok: 'Descartar', danger: true })) && onDiscard()}
       >
         {mode === 'live' ? 'Descartar entrenamiento' : 'Descartar cambios'}
