@@ -7,7 +7,10 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ### Añadido
 
+- Wear OS: el texto sobre el naranja pasa de blanco (3,2:1) a negro (6,4:1), por encima del 4,5:1 de AA, y en las listas de ejercicios la variante (barra, mancuernas…) va en su propia línea y ya no se corta (#235).
+- Explicación breve en castellano de las siglas y anglicismos de los programas (`full body`, `5×5`, `PPL`, `Arnold split`) en la bienvenida inicial y en Explorar programas, sin renombrar carpetas ni rutinas guardadas (#238).
 - Reintento de la carga del catálogo de ejercicios sin recargar la app (#236).
+- Antes de empezar una rutina del programa puedes ver la fecha, las series y el volumen de la última sesión de esa rutina.
 - Mesociclos: una carpeta de rutinas se convierte en programa de 4 a 12 semanas con plantillas, fases, prescripción por % de 1RM o RPE y seguimiento; sin migraciones (el programa viaja en la carpeta) (#137).
 - 30 ejercicios en la biblioteca base para cuello, abductores, aductores, lumbar, trapecio, antebrazo, gemelos, glúteos e isquios, sin duplicar ejercicios ya importados del catálogo (#180).
 - Exportación optativa a Health Connect en Android: sesiones terminadas en el móvil, con pulso solo si hay muestras reales y permiso, sin duplicados (#163); requiere declarar los tipos de datos en Play Console antes de publicar.
@@ -19,7 +22,11 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 ### Corregido
 
 - Aviso si falla el guardado local, con indicaciones para exportar una copia JSON sin cerrar la sesión (#245).
+- La importación de CSV de Hevy (Ajustes y bienvenida de Entrenar) captura errores, exige `exercise_title` y avisa si el fichero está vacío, carece de las cabeceras esperadas o no contiene entrenamientos válidos sin sustituir datos existentes (#246).
+- Sincronización: conserva los cambios pendientes al arrancar y procesa en orden las solicitudes simultáneas (#217).
+- Coach IA: aborta la petición al salir de la pantalla, aplica timeout con error legible ante respuestas no JSON y valida las rutinas/programas antes de mostrar el botón de guardar (#219).
 - Reloj Wear OS: un `end` o `restEnd` con `null` en el JSON ya no se lee como 0 (fin de descanso en 1970), y la lógica del reloj tiene pruebas unitarias JVM (#221).
+- En Historial y Entrenar es más fácil tocar Lista, Calendario, Carpeta y Añadir ejercicio. (#234)
 - Si falla el almacenamiento al arrancar, la app ofrece recargar o intentar descargar una copia de los datos (#218).
 
 - Coach IA: reintenta una pregunta tras un fallo del proveedor sin duplicarla en la conversación (#204).

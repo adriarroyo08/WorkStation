@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.ScalingLazyListState
@@ -82,12 +83,22 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.min
 
-private val Accent = Color(0xFFF2600C)
-private val Surface = Color(0xFF1F1F1F)
-private val TextMain = Color(0xFFF2F2F2)
-private val TextDim = Color(0xFF8E8E93)
-private val Danger = Color(0xFFFF4545)
+internal val Accent = Color(0xFFF2600C)
+
+// Contenido sobre el acento: el blanco da 3,2:1 sobre el naranja; el negro, 6,4:1 (AA pide 4,5:1 en texto normal).
+internal val OnAccent = Color.Black
+internal val Surface = Color(0xFF1F1F1F)
+internal val TextMain = Color(0xFFF2F2F2)
+internal val TextDim = Color(0xFF8E8E93)
+internal val Danger = Color(0xFFFF4545)
 private val Track = Color(0xFF3A3A3A)
+
+/** Colores del tema del reloj; el test de contraste los comprueba tal cual. */
+internal val WatchColors = Colors(
+    primary = Accent, primaryVariant = Accent, secondary = Accent, secondaryVariant = Accent,
+    background = Color.Black, surface = Surface, error = Danger,
+    onPrimary = OnAccent, onSecondary = OnAccent, onBackground = TextMain, onSurface = TextMain, onSurfaceVariant = TextDim,
+)
 
 // Píxeles de corona por paso: a menos, un giro leve cambiaría el valor varias veces.
 private const val ROTARY_STEP = 40f
@@ -140,11 +151,7 @@ fun WatchApp(
     keepScreenOn: (Boolean) -> Unit,
     onActiveChanged: () -> Unit,
 ) {
-    MaterialTheme(colors = Colors(
-        primary = Accent, primaryVariant = Accent, secondary = Accent, secondaryVariant = Accent,
-        background = Color.Black, surface = Surface, error = Danger,
-        onPrimary = Color.White, onSecondary = Color.White, onBackground = TextMain, onSurface = TextMain, onSurfaceVariant = TextDim,
-    )) {
+    MaterialTheme(colors = WatchColors) {
         val now = rememberNow()
         val active = state?.active
         // Subpantalla abierta: "routine", "history", "menu" (ejercicios del entreno en curso) o "pick" (añadir ejercicio).
@@ -367,7 +374,7 @@ private fun RoutineScreen(r: LibRoutine, library: Library?, list: ScalingLazyLis
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MuscleThumb(musclesOf(library, e.exerciseId))
                     Column(Modifier.weight(1f)) {
-                        Text(library?.byId?.get(e.exerciseId)?.name ?: e.exerciseId, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        ExerciseName(library?.byId?.get(e.exerciseId)?.name ?: e.exerciseId, fontSize = 14.sp)
                         Text((if (e.supersetId != null) "Superserie · " else "") + "${e.sets.size} series", fontSize = 12.sp, color = TextDim)
                     }
                 }
@@ -450,7 +457,7 @@ private fun ExercisesScreen(
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { onJump(ei) },
-                    label = { Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    label = { ExerciseName(e.name) },
                     secondaryLabel = {
                         val finished = e.sets.isNotEmpty() && e.sets.all { it.done }
                         val progress = if (finished) "Terminado" else "${e.sets.count { it.done }}/${e.sets.size} series"
@@ -482,6 +489,27 @@ private fun ConfirmChip(confirm: Boolean, label: String, confirmLabel: String, o
         label = { Text(if (confirm) confirmLabel else label) },
         colors = ChipDefaults.chipColors(backgroundColor = if (confirm) Danger else Surface, contentColor = if (confirm) Color.White else TextMain),
     )
+}
+
+/**
+ * Separa la variante corta entre paréntesis del final («Press de banca (mancuernas)» → «Press de banca» y «(mancuernas)»).
+ * Los paréntesis largos («Seal row (remo tumbado en banco alto)») son parte del nombre y no se separan.
+ */
+fun splitVariant(name: String): Pair<String, String?> {
+    val m = VARIANT.matchEntire(name.trim()) ?: return name to null
+    return m.groupValues[1] to "(${m.groupValues[2]})"
+}
+
+private val VARIANT = Regex("""(.*\S)\s*\(([^()]{1,12})\)""")
+
+/** Nombre de ejercicio para listas: la variante (barra, mancuernas…) va en su propia línea y nunca se recorta. */
+@Composable
+private fun ExerciseName(name: String, fontSize: TextUnit = TextUnit.Unspecified, fontWeight: FontWeight? = null) {
+    val (base, variant) = splitVariant(name)
+    Column {
+        Text(base, fontSize = fontSize, fontWeight = fontWeight, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (variant != null) Text(variant, fontSize = fontSize, fontWeight = fontWeight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 /** Quita mayúsculas y tildes: «press bánca» encuentra «Press de banca». */
@@ -545,7 +573,7 @@ private fun PickerScreen(library: Library?, list: ScalingLazyListState, onPick: 
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { onPick(e.id) },
-                    label = { Text(e.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                    label = { ExerciseName(e.name) },
                     icon = exerciseIcon(e.muscles),
                     colors = ChipDefaults.secondaryChipColors(),
                 )
@@ -612,7 +640,7 @@ private fun RoundButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, description, tint = if (enabled) Color.White else TextDim, modifier = Modifier.size((size * 0.55f).dp))
+        Icon(icon, description, tint = if (!enabled) TextDim else if (background == Accent) OnAccent else Color.White, modifier = Modifier.size((size * 0.55f).dp))
     }
 }
 

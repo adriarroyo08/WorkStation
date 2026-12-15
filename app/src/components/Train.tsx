@@ -1,20 +1,22 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ask } from '../dialog';
-import { activeProgram, mesoProgress, PHASE_LABELS, programForRoutine, workoutForRoutine } from '../../../shared/mesocycle';
+import { activeProgram, lastProgramResult, mesoProgress, PHASE_LABELS, programForRoutine, workoutForRoutine } from '../../../shared/mesocycle';
 import type { Routine } from '../../../shared/types';
 import { uid } from '../../../shared/types';
 import { hasPendingData } from '../../../shared/session';
 import { MUSCLE_LABELS } from '../../../shared/exercises';
 import { muscleRecovery, nextRoutine } from '../../../shared/planning';
+import { PROGRAM_PICKER_SUMMARY } from '../../../shared/templates';
 import { sessionMuscles } from '../../../shared/muscle-detail';
 import { discardActive, finishActive, launchEmpty, launchWorkout, summary, useSummary } from '../controller';
 import { useStore } from '../store';
 import { BatteryCharging, CalendarRange, ChevronDown, ChevronRight, Copy, Download, FolderInput, FolderPlus, Link2, MoreHorizontal, Pencil, Play, Plus, Search, Share2, Trash2 } from 'lucide-react';
 import BodyMap, { SessionMap } from './BodyMap';
 import { haptic, Sheet, useLongPress, useScrollTop, WeekStrip } from './ui';
-import { fmtWeight } from '../../../shared/units';
+import { fmtMass, fmtWeight } from '../../../shared/units';
 import { shareRoutineLink } from './SharedRoutine';
 import { native } from '../native';
+import { importHevyCsvFile } from '../files';
 import ProgramSheet from './Program';
 import './Train.css';
 
@@ -148,6 +150,17 @@ function Today() {
   );
 }
 
+function ProgramResult({ routine }: { routine: Routine }) {
+  const result = lastProgramResult(useStore().data, routine);
+  if (!result) return null;
+  return (
+    <small className="muted">
+      Última marca · {new Date(result.date).toLocaleDateString('es-ES')} · {result.sets} {result.sets === 1 ? 'serie' : 'series'}
+      {result.volume > 0 && ' · ' + fmtMass(result.volume)}
+    </small>
+  );
+}
+
 // Lo protagonista de la pantalla: la siguiente rutina con los músculos que va a trabajar.
 function TodayHero({ routine, folder, last }: { routine: Routine; folder?: string; last?: string }) {
   const store = useStore();
@@ -187,7 +200,7 @@ function TodayHero({ routine, folder, last }: { routine: Routine; folder?: strin
               ))}
             </ul>
           )}
-          {last && <small className="muted">Última vez {ago(last)}</small>}
+          {program ? <ProgramResult routine={routine} /> : last && <small className="muted">Última vez {ago(last)}</small>}
         </div>
       </div>
       <button className="primary big icon-btn today-go" onClick={() => (haptic(), launchWorkout(store, workoutForRoutine(store.data, routine)))} disabled={!routine.exercises.length}>
@@ -244,36 +257,18 @@ function Home({ onNewRoutine, onEdit, onExplore, onNews }: { onNews: () => void;
           <h2>Bienvenido a Workstation</h2>
           <p className="small muted">Elige un programa, trae tu historial o empieza un entrenamiento vacío y añade ejercicios sobre la marcha.</p>
           <button className="line" onClick={onExplore}>
-            <Search size={18} className="tile-ico" />
+            <Search size={18} className="tile-ico" aria-hidden="true" />
             <span className="grow left">
-              <b>Elegir un programa</b>
-              <small className="muted">Full body, 5×5, PPL, Torso/Pierna…</small>
+              <b>Elegir un programa</b> <small className="muted">{PROGRAM_PICKER_SUMMARY}</small>
             </span>
-            <ChevronRight size={16} className="muted" />
+            <ChevronRight size={16} className="muted" aria-hidden="true" />
           </button>
-          <button
-            className="line"
-            onClick={() => {
-              const input = document.createElement('input');
-              input.type = 'file';
-              input.accept = '.csv,text/csv';
-              input.onchange = () =>
-                input.files?.[0]?.text().then(async (t) => {
-                  const { hevySummary, importHevyCsv } = await import('../../../shared/hevy');
-                  const d = structuredClone(data);
-                  const r = importHevyCsv(d, t);
-                  store.replace(d);
-                  ask.notice(hevySummary(r));
-                });
-              input.click();
-            }}
-          >
-            <Download size={18} className="tile-ico" />
+          <button className="line" onClick={() => importHevyCsvFile(data, store.replace)}>
+            <Download size={18} className="tile-ico" aria-hidden="true" />
             <span className="grow left">
-              <b>Importar mi historial de Hevy</b>
-              <small className="muted">Hevy → Perfil → Ajustes → Exportar entrenamientos (CSV)</small>
+              <b>Importar mi historial de Hevy</b> <small className="muted">Hevy → Perfil → Ajustes → Exportar entrenamientos (CSV)</small>
             </span>
-            <ChevronRight size={16} className="muted" />
+            <ChevronRight size={16} className="muted" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -292,7 +287,7 @@ function Home({ onNewRoutine, onEdit, onExplore, onNews }: { onNews: () => void;
       <div className="row sec-row">
         <div className="sec grow">Rutinas</div>
         <button
-          className="link icon-btn"
+          className="link icon-btn touch-target"
           onClick={async () => {
             const name = (await ask.prompt('Nombre de la carpeta', '', { ok: 'Crear', placeholder: 'Ej.: Fuerza' }))?.trim();
             if (name) update((d) => void d.folders.push({ id: uid(), name }));
@@ -359,6 +354,7 @@ function Home({ onNewRoutine, onEdit, onExplore, onNews }: { onNews: () => void;
                         {minutes ? ` · ~${minutes} min` : ''}
                       </div>
                       <p className="muted small">{r.exercises.map((e) => exName.get(e.exerciseId) ?? e.exerciseId).join(', ') || 'Sin ejercicios'}</p>
+                      <ProgramResult routine={r} />
                     </div>
                     <button className="link" aria-label={`Empezar rutina ${r.name}`} onClick={() => launchWorkout(store, workoutForRoutine(data, r))} disabled={!r.exercises.length}>
                       Empezar
