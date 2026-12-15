@@ -7,6 +7,7 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ### Añadido
 
+- Explicación breve en castellano de las siglas y anglicismos de los programas (`full body`, `5×5`, `PPL`, `Arnold split`) en la bienvenida inicial y en Explorar programas, sin renombrar carpetas ni rutinas guardadas (#238).
 - Reintento de la carga del catálogo de ejercicios sin recargar la app (#236).
 - Antes de empezar una rutina del programa puedes ver la fecha, las series y el volumen de la última sesión de esa rutina.
 - Mesociclos: una carpeta de rutinas se convierte en programa de 4 a 12 semanas con plantillas, fases, prescripción por % de 1RM o RPE y seguimiento; sin migraciones (el programa viaja en la carpeta) (#137).
@@ -19,7 +20,10 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ### Corregido
 
+- Sincronización: conserva los cambios pendientes al arrancar y procesa en orden las solicitudes simultáneas (#217).
+- Coach IA: aborta la petición al salir de la pantalla, aplica timeout con error legible ante respuestas no JSON y valida las rutinas/programas antes de mostrar el botón de guardar (#219).
 - Reloj Wear OS: un `end` o `restEnd` con `null` en el JSON ya no se lee como 0 (fin de descanso en 1970), y la lógica del reloj tiene pruebas unitarias JVM (#221).
+- En Historial y Entrenar es más fácil tocar Lista, Calendario, Carpeta y Añadir ejercicio. (#234)
 - Si falla el almacenamiento al arrancar, la app ofrece recargar o intentar descargar una copia de los datos (#218).
 
 - Coach IA: reintenta una pregunta tras un fallo del proveedor sin duplicarla en la conversación (#204).

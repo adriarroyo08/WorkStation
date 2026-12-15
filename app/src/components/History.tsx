@@ -58,7 +58,7 @@ export default function History({ onExercise, goTrain }: { onExercise: (id: stri
     <section>
       <div className="row history-topbar">
         <h1 className="grow">Historial</h1>
-        <div className="segmented small">
+        <div className="segmented fit touch-target">
           <button className={mode === 'list' ? 'on' : ''} onClick={() => setMode('list')}>
             Lista
           </button>

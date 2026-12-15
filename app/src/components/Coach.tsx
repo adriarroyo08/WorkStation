@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ask } from '../dialog';
 import { Save } from 'lucide-react';
-import { chat, COACH_SYSTEM_PROMPT, extractJsonBlock, type ChatMessage } from '../../../shared/ai';
+import { chat, COACH_SYSTEM_PROMPT, extractCoachPlan, type ChatMessage } from '../../../shared/ai';
 import { articleCitationParts, coachArticleContext } from '../../../shared/article-search';
 import { routineFromDraft, type RoutineDraft } from '../../../shared/data';
 import { period, periodReport, reportToText } from '../../../shared/reports';
@@ -26,6 +26,15 @@ export default function Coach({ goSettings, onBack }: { goSettings: () => void; 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const abort = useRef<AbortController | null>(null);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      abort.current?.abort();
+    };
+  }, []);
 
   const configured = ai.baseUrl && ai.model;
 
@@ -49,14 +58,16 @@ export default function Coach({ goSettings, onBack }: { goSettings: () => void; 
       system.content += `\n\n${context.prompt}`;
       const reply = await chat(ai, [system, ...next.map(({ role, content }) => ({ role, content }))], controller.signal);
       controller.signal.throwIfAborted();
+      if (!mounted.current) return;
       setMsgs([...next, { role: 'assistant', content: reply, articles: context.articles }]);
       setPending(undefined);
     } catch (e) {
+      if (!mounted.current) return;
       if (controller.signal.aborted) setPending(undefined);
       else setErr((e as Error).message);
     } finally {
       abort.current = null;
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
 
@@ -75,7 +86,7 @@ export default function Coach({ goSettings, onBack }: { goSettings: () => void; 
         if (program && folderId) d.folders.push({ id: folderId, name: program });
         for (const dr of drafts) d.routines.push(routineFromDraft(d, dr, folderId));
       });
-      ask.notice(program ? `Programa "${program}" guardado (${drafts.length} rutinas).` : `Rutina "${drafts[0].name}" guardada en Entrenar.`);
+      ask.notice(program ? `Programa "${program}" guardado (${drafts.length} ${drafts.length === 1 ? 'rutina' : 'rutinas'}).` : `Rutina "${drafts[0].name}" guardada en Entrenar.`);
     } catch (e) {
       ask.error((e as Error).message);
     }
@@ -124,7 +135,7 @@ export default function Coach({ goSettings, onBack }: { goSettings: () => void; 
         </div>
       )}
       {visibleMsgs.map((m, i) => {
-        const json = m.role === 'assistant' ? (extractJsonBlock(m.content) as (RoutineDraft & { program?: string; routines?: RoutineDraft[] }) | undefined) : undefined;
+        const plan = m.role === 'assistant' ? extractCoachPlan(m.content) : undefined;
         const text = m.content.replace(/```json[\s\S]*?```/g, '').trim();
         const parts = m.role === 'assistant' ? articleCitationParts(text, m.articles ?? []) : [{ text, href: undefined }];
         return (
@@ -140,14 +151,14 @@ export default function Coach({ goSettings, onBack }: { goSettings: () => void; 
                 ),
               )}
             </div>
-            {json?.exercises && (
-              <button className="primary icon-btn" onClick={() => saveRoutines([json])}>
-                <Save size={16} /> Guardar rutina “{json.name}”
+            {plan?.type === 'routine' && (
+              <button className="primary icon-btn" onClick={() => saveRoutines([plan.routine])}>
+                <Save size={16} /> Guardar rutina “{plan.routine.name}”
               </button>
             )}
-            {Array.isArray(json?.routines) && (
-              <button className="primary icon-btn" onClick={() => saveRoutines(json.routines!, json.program ?? 'Programa del coach')}>
-                <Save size={16} /> Guardar programa “{json.program}” ({json.routines.length} rutinas)
+            {plan?.type === 'program' && (
+              <button className="primary icon-btn" onClick={() => saveRoutines(plan.routines, plan.program)}>
+                <Save size={16} /> Guardar programa “{plan.program}” ({plan.routines.length} {plan.routines.length === 1 ? 'rutina' : 'rutinas'})
               </button>
             )}
           </div>

@@ -400,6 +400,11 @@ button.card {
   padding: 7px 6px;
   white-space: nowrap;
 }
+button.touch-target,
+.segmented.touch-target button {
+  min-width: 44px;
+  min-height: 44px;
+}
 .in-lib {
   flex: none;
 }
