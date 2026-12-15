@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyData, normalizeData, workoutFromRoutine } from './data';
+import { hevySummary, importHevyCsv } from './hevy';
 import type { Routine } from './types';
 
 const routine = (): Routine => ({
@@ -54,5 +55,50 @@ describe('rangos de repeticiones en los datos', () => {
     data.routines = [r];
     expect(normalizeData(JSON.parse(JSON.stringify(data)))).toEqual(data);
     expect(workoutFromRoutine(r).exercises[0].sets[0]).not.toHaveProperty('repsMin');
+  });
+});
+
+describe('importar CSV de Hevy: errores y casos límite', () => {
+  it('falla con CSV vacío o solo espacios sin mutar los datos', () => {
+    for (const csv of ['', '   \n\r\n', '\uFEFF']) {
+      const data = emptyData();
+      data.exercises.push({ id: 'custom-plank', name: 'Plank', muscle: 'otro', equipment: 'otro', kind: 'weight_reps', custom: true });
+      const before = structuredClone(data);
+      expect(() => importHevyCsv(data, csv)).toThrow(/vacío/i);
+      expect(data).toEqual(before);
+    }
+  });
+
+  it('falla si faltan cabeceras esperadas (title, start_time) sin mutar los datos', () => {
+    for (const csv of ['foo,bar\n1,2\n', 'title,exercise_title\nPush,Bench Press (Barbell)\n', 'start_time,exercise_title\n10 Oct 2026 18:00,Bench Press (Barbell)\n']) {
+      const data = emptyData();
+      data.exercises.push({ id: 'custom-plank', name: 'Plank', muscle: 'otro', equipment: 'otro', kind: 'weight_reps', custom: true });
+      const before = structuredClone(data);
+      expect(() => importHevyCsv(data, csv)).toThrow(/cabeceras/i);
+      expect(data).toEqual(before);
+    }
+  });
+
+  it('devuelve 0 entrenamientos y no ensucia el estado si no hay filas o todas las fechas son ilegibles', () => {
+    for (const csv of ['title,start_time,exercise_title\n', 'title,start_time,exercise_title\nPush,ayer,Bench Press (Barbell)\nPush,sin-fecha,Squat (Barbell)\n']) {
+      const data = emptyData();
+      data.exercises.push({ id: 'custom-plank', name: 'Plank', muscle: 'otro', equipment: 'otro', kind: 'weight_reps', custom: true });
+      const before = structuredClone(data);
+      const res = importHevyCsv(data, csv);
+      expect(res).toEqual({ workouts: 0, routines: 0 });
+      expect(data).toEqual(before);
+      const msg = hevySummary(res);
+      expect(msg).not.toMatch(/Importados 0/i);
+      expect(msg).toMatch(/No se encontraron entrenamientos válidos/i);
+    }
+  });
+
+  it('acepta CSV con BOM UTF-8 y no falla si falta exercise_title', () => {
+    const data = emptyData();
+    const csv = '\uFEFFtitle,start_time,exercise_title,set_type,weight_kg,reps\nPush,"10 Oct 2026, 18:00","Bench Press (Barbell)",normal,80,8\nDescanso,"11 Oct 2026, 18:00","",normal,,,\n';
+    const res = importHevyCsv(data, csv);
+    expect(res).toEqual({ workouts: 2, routines: 1 });
+    expect(hevySummary(res)).toBe('Importados 2 entrenamientos desde Hevy y 1 rutinas (carpeta «Hevy»).');
+    expect(data.exercises.some((e) => e.name === '')).toBe(false);
   });
 });

@@ -32,7 +32,7 @@ export default function Settings({ onBack }: { onBack: () => void }) {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
-    input.onchange = () => input.files?.[0]?.text().then(cb);
+    input.onchange = () => input.files?.[0]?.text().then(cb, (e) => ask.error(`Error: ${(e as Error).message}`));
     input.click();
   };
 
@@ -296,11 +296,19 @@ export default function Settings({ onBack }: { onBack: () => void }) {
           className="outline full"
           onClick={() =>
             readFile('.csv,text/csv', async (t) => {
-              await snapshot(data, 'antes de importar');
-              const d = structuredClone(data);
-              const r = importHevyCsv(d, t);
-              replace(d);
-              ask.notice(hevySummary(r));
+              try {
+                const d = structuredClone(data);
+                const r = importHevyCsv(d, t);
+                if (!r.workouts) {
+                  ask.error(hevySummary(r));
+                  return;
+                }
+                await snapshot(data, 'antes de importar');
+                replace(d);
+                ask.notice(hevySummary(r));
+              } catch (e) {
+                ask.error(`Error: ${(e as Error).message}`);
+              }
             })
           }
         >
