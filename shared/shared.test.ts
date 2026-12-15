@@ -149,12 +149,7 @@ describe('datos', () => {
   it('CSV de Hevy: rutinas desde el último entreno de cada una, sin duplicar ni pisar las tuyas', () => {
     const h = '"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"\n';
     const row = (t: string, date: string, ex: string, kg: number) => `"${t}","${date}","","","${ex}","","",0,"normal",${kg},8,"","",""\n`;
-    const csv =
-      h +
-      row('Push', '10 Oct 2026, 18:00', 'Press de banca (barra)', 80) +
-      row('Push', '17 Oct 2026, 18:00', 'Press de banca (barra)', 85) +
-      row('Push', '17 Oct 2026, 18:00', 'Fondos', 0) +
-      row('Pierna', '12 Oct 2026, 18:00', 'Sentadilla (barra)', 100);
+    const csv = h + row('Push', '10 Oct 2026, 18:00', 'Press de banca (barra)', 80) + row('Push', '17 Oct 2026, 18:00', 'Press de banca (barra)', 85) + row('Push', '17 Oct 2026, 18:00', 'Fondos', 0) + row('Pierna', '12 Oct 2026, 18:00', 'Sentadilla (barra)', 100);
     const d = emptyData();
     d.routines.push({ id: 'mia', name: 'pierna', exercises: [] });
     expect(importHevyCsv(d, csv)).toEqual({ workouts: 3, routines: 1 });
@@ -208,10 +203,7 @@ describe('activación muscular', () => {
     expect(Object.keys(ACTIVATION).filter((id) => !ids.has(id))).toEqual([]);
     for (const e of DEFAULT_EXERCISES) {
       expect(ACTIVATION[e.id], e.id).toBeTruthy();
-      expect(
-        parseActivation(ACTIVATION[e.id]).every((x) => x.pct > 0 && x.pct <= 100),
-        e.id,
-      ).toBe(true);
+      expect(parseActivation(ACTIVATION[e.id]).every((x) => x.pct > 0 && x.pct <= 100), e.id).toBe(true);
       const acts = exerciseActivation(e);
       expect(acts.find((a) => a.group === e.muscle)?.pct, e.id).toBe(acts[0].pct);
     }
