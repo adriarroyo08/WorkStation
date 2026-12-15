@@ -19,6 +19,7 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 ### Corregido
 
 - La importación de CSV de Hevy (Ajustes y bienvenida de Entrenar) captura errores, exige `exercise_title` y avisa si el fichero está vacío, carece de las cabeceras esperadas o no contiene entrenamientos válidos sin sustituir datos existentes (#246).
+- Aviso si falla el guardado local, con indicaciones para exportar una copia JSON sin cerrar la sesión (#245).
 - Reloj Wear OS: un `end` o `restEnd` con `null` en el JSON ya no se lee como 0 (fin de descanso en 1970), y la lógica del reloj tiene pruebas unitarias JVM (#221).
 - Si falla el almacenamiento al arrancar, la app ofrece recargar o intentar descargar una copia de los datos (#218).
 
