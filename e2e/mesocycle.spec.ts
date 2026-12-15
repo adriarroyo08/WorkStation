@@ -1,9 +1,32 @@
 import AxeBuilder from '@axe-core/playwright';
+import { MESO_TEMPLATES } from '../shared/mesocycle';
 import { SAMPLE, acceptDialogs, expect, seed, test } from './fixtures';
 
 const axe = async (page: import('@playwright/test').Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations;
 
 for (const scheme of ['light', 'dark'] as const) {
+  test(`programa: última marca de la rutina en ${scheme}`, async ({ page, errors }) => {
+    void errors;
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    const mesocycle = { startedAt: SAMPLE.workouts[0].startedAt, weeks: MESO_TEMPLATES[0].weeks, lifts: ['sentadilla'] };
+    const workouts = SAMPLE.workouts.map((w) => ({ ...w, program: { folderId: 'f', week: 0, phase: 'acumulacion', lifts: [] } }));
+    await seed(page, { ...SAMPLE, folders: [{ ...SAMPLE.folders[0], mesocycle }], workouts });
+    const today = page.locator('.today');
+    const date = new Date(workouts[1].startedAt).toLocaleDateString('es-ES');
+    await expect(today).toContainText(`Última marca · ${date} · 5 series · 2,5 t`);
+    for (const [width, height] of [[390, 844], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await expect(today.getByText(/Última marca/)).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: `docs/issue-239/${width}-${scheme}.png` });
+    }
+    await acceptDialogs(page);
+    await today.getByRole('button', { name: 'Empezar' }).click();
+    await page.getByLabel('Completar serie').first().click();
+    await page.getByRole('button', { name: 'Descartar entrenamiento' }).click();
+    await expect(today).toContainText(`Última marca · ${date} · 5 series · 2,5 t`);
+  });
+
   test(`programa: crear, entrenar y avanzar en ${scheme}`, async ({ page, errors }) => {
     void errors;
     await page.setViewportSize({ width: 360, height: 740 });
@@ -36,6 +59,7 @@ for (const scheme of ['light', 'dark'] as const) {
     // Entrenar la sesión que toca: sale con la prescripción de la semana.
     const today = page.locator('.today');
     await expect(today).toContainText('Semana 1 de 4 · Acumulación');
+    await expect(today).not.toContainText('Última marca');
     await today.getByRole('button', { name: 'Empezar' }).click();
     const squat = page.locator('.excard', { hasText: 'Sentadilla (barra)' });
     await expect(squat.getByLabel('Peso (kg)')).toHaveCount(3);

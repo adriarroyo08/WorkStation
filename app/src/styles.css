@@ -400,6 +400,11 @@ button.card {
   padding: 7px 6px;
   white-space: nowrap;
 }
+button.touch-target,
+.segmented.touch-target button {
+  min-width: 44px;
+  min-height: 44px;
+}
 .in-lib {
   flex: none;
 }
@@ -495,21 +500,6 @@ button.card {
 .tabs button.on {
   color: var(--accent-ink);
 }
-.write-warning {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
-  background: var(--bg);
-  border-bottom: 2px solid var(--warn);
-  text-align: center;
-}
-
-/* Evita que el aviso tape el botón Terminar al desplazarse. */
-.write-warning ~ .app .sticky {
-  position: relative;
-}
-
 .active-banner {
   position: fixed;
   left: 12px;
