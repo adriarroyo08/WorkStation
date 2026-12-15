@@ -10,6 +10,7 @@ export const CHANGELOG: Release[] = [
     version: '1.25.0',
     date: '2026-11-12',
     items: [
+      'En el reloj, el texto sobre el naranja se lee mejor y, en las listas de ejercicios, la variante (barra, mancuernas…) se ve siempre en su propia línea.',
       'Si falla la carga del catálogo de ejercicios, puedes reintentarla sin recargar la app.',
       'Antes de sincronizar tus medidas corporales y tu pulso te pedimos tu consentimiento explícito, al crear la cuenta o una sola vez si ya la tenías.',
       'Si falla una consulta del Coach IA, puedes reintentar la pregunta sin duplicarla en la conversación.',
