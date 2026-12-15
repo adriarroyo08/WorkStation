@@ -332,6 +332,9 @@ export default function Settings({ onBack }: { onBack: () => void }) {
       <p className="small muted">
         Workstation · app personal de entrenamiento. Imágenes e instrucciones de ejercicios: free-exercise-db (dominio público) y wger (wger.de, CC BY-SA 4.0; cada ejercicio indica su autor).
       </p>
+      <p className="small muted" data-testid="aviso-deportivo">
+        Aviso: Workstation es una herramienta deportiva con fines informativos. No es un dispositivo médico ni un software clínico y no debe usarse para diagnóstico ni seguimiento médico. Consulta con un profesional sanitario antes de empezar un plan de ejercicio intenso.
+      </p>
       <div className="lines">
         <button className="line" onClick={() => setNotes(true)}>
           <Sparkles size={20} className="tile-ico" />
