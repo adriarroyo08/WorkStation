@@ -19,7 +19,10 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ### Corregido
 
+- Sincronización: conserva los cambios pendientes al arrancar y procesa en orden las solicitudes simultáneas (#217).
+- Coach IA: aborta la petición al salir de la pantalla, aplica timeout con error legible ante respuestas no JSON y valida las rutinas/programas antes de mostrar el botón de guardar (#219).
 - Reloj Wear OS: un `end` o `restEnd` con `null` en el JSON ya no se lee como 0 (fin de descanso en 1970), y la lógica del reloj tiene pruebas unitarias JVM (#221).
+- En Historial y Entrenar es más fácil tocar Lista, Calendario, Carpeta y Añadir ejercicio. (#234)
 - Si falla el almacenamiento al arrancar, la app ofrece recargar o intentar descargar una copia de los datos (#218).
 
 - Coach IA: reintenta una pregunta tras un fallo del proveedor sin duplicarla en la conversación (#204).

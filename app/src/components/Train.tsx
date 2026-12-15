@@ -291,7 +291,7 @@ function Home({ onNewRoutine, onEdit, onExplore, onNews }: { onNews: () => void;
       <div className="row sec-row">
         <div className="sec grow">Rutinas</div>
         <button
-          className="link icon-btn"
+          className="link icon-btn touch-target"
           onClick={async () => {
             const name = (await ask.prompt('Nombre de la carpeta', '', { ok: 'Crear', placeholder: 'Ej.: Fuerza' }))?.trim();
             if (name) update((d) => void d.folders.push({ id: uid(), name }));
