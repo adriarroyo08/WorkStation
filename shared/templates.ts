@@ -7,6 +7,8 @@ type T = [exerciseId: string, sets: number, reps: number | string, restSec?: num
 export interface ProgramTemplate {
   id: string;
   name: string;
+  /** Aclaración breve en castellano para siglas o anglicismos al elegir programa; no renombra la carpeta guardada. */
+  subtitle?: string;
   level: 'Principiante' | 'Intermedio' | 'Avanzado';
   goal: string;
   daysPerWeek: number;
@@ -15,15 +17,19 @@ export interface ProgramTemplate {
   routines: { name: string; exercises: T[] }[];
 }
 
+/** Resumen con equivalentes en castellano para el selector inicial antes del primer entrenamiento. */
+export const PROGRAM_PICKER_SUMMARY = 'Cuerpo completo (full body), 5×5 (5 series de 5), empuje, tirón y pierna (PPL), torso y pierna…';
+
 export const PROGRAMS: ProgramTemplate[] = [
   {
     id: 'fullbody-3',
     name: 'Cuerpo completo 3 días',
+    subtitle: 'Todo el cuerpo en cada sesión (full body)',
     level: 'Principiante',
     goal: 'Fuerza e hipertrofia general',
     daysPerWeek: 3,
     equipment: 'Gimnasio',
-    description: 'Alterna A y B (A-B-A una semana, B-A-B la siguiente). Sube peso cuando completes todas las reps.',
+    description: 'Alterna A y B (A-B-A una semana, B-A-B la siguiente). Sube peso cuando completes todas las repeticiones.',
     routines: [
       {
         name: 'Cuerpo completo A',
@@ -51,11 +57,12 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     id: 'stronglifts-5x5',
     name: 'Fuerza 5×5',
+    subtitle: '5 series de 5 repeticiones por ejercicio',
     level: 'Principiante',
     goal: 'Fuerza',
     daysPerWeek: 3,
     equipment: 'Barra y rack',
-    description: 'Básicos con barra. Añade 2,5 kg por sesión mientras completes 5×5.',
+    description: 'Básicos con barra en 5 series de 5 repeticiones. Añade 2,5 kg por sesión mientras las completes.',
     routines: [
       {
         name: '5×5 A',
@@ -177,11 +184,12 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     id: 'arnold-split',
     name: 'Arnold split',
+    subtitle: 'División clásica de Arnold (rutina dividida por grupos)',
     level: 'Avanzado',
     goal: 'Hipertrofia',
     daysPerWeek: 6,
     equipment: 'Gimnasio',
-    description: 'Pecho+Espalda, Hombros+Brazos, Pierna. Alto volumen.',
+    description: 'Rutina dividida en 3 sesiones: pecho y espalda, hombros y brazos, y pierna. Alto volumen.',
     routines: [
       {
         name: 'Pecho y espalda',

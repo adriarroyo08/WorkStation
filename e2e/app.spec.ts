@@ -319,6 +319,8 @@ test('mantener pulsada una rutina abre su menú', async ({ page, errors }) => {
   void errors;
   await seed(page, SAMPLE);
   const row = page.locator('.routine', { hasText: 'Torso A' }).locator('b').first();
+  // Mantén la pulsación fuera de la barra fija inferior, sea cual sea la altura de la cabecera.
+  await row.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const box = (await row.boundingBox())!;
   await page.mouse.move(box.x + 5, box.y + 5);
   await page.mouse.down();

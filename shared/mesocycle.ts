@@ -4,7 +4,7 @@
 // Diseño y límites: docs/mesociclos.md.
 import { workoutFromRoutine } from './data';
 import { weightStep } from './progression';
-import { exerciseHistory } from './stats';
+import { exerciseHistory, workoutSetCount, workoutVolume } from './stats';
 import { fromUnit, toUnit, weightUnit, type WeightUnit } from './units';
 import type { Exercise, Routine, RoutineFolder, Workout, WorkoutSet, WorkstationData } from './types';
 
@@ -152,6 +152,17 @@ export function mesoProgress(data: WorkstationData, folder: RoutineFolder & { me
 }
 
 export const activeProgram = (f: RoutineFolder): f is RoutineFolder & { mesocycle: Mesocycle } => !!f.mesocycle && !f.mesocycle.endedAt;
+
+export function lastProgramResult(data: WorkstationData, routine: Routine) {
+  const folder = programForRoutine(data, routine);
+  if (!folder) return;
+  let latest: Workout | undefined;
+  for (const w of data.workouts) {
+    if (!w.endedAt || w.routineId !== routine.id || w.startedAt < folder.mesocycle.startedAt) continue;
+    if (!latest?.endedAt || w.endedAt > latest.endedAt) latest = w;
+  }
+  if (latest) return { date: latest.startedAt, sets: workoutSetCount(latest), volume: workoutVolume(latest, data.exercises) };
+}
 
 /** Programa activo al que pertenece una rutina, si lo hay. */
 export function programForRoutine(data: WorkstationData, routine: Routine): (RoutineFolder & { mesocycle: Mesocycle }) | undefined {
