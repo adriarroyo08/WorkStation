@@ -1,6 +1,6 @@
 // Recorre todas las herramientas MCP y el cliente de IA con datos de ejemplo.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { chat, extractCoachPlan, extractJsonBlock } from './ai';
+import { chat, extractCoachPlan, extractJsonBlock, parseCoachPlan } from './ai';
 import { emptyData, findOrCreateExercise, mergeData, routineFromDraft } from './data';
 import { callTool, toolJsonSchema, TOOLS, type DataSource } from './mcp-tools';
 import type { WorkoutSet, WorkstationData } from './types';
@@ -155,6 +155,17 @@ describe('cliente de IA', () => {
     vi.stubGlobal('fetch', fNever);
     await expect(chat(cfg, [{ role: 'user', content: 'hi' }], preAborted.signal, 500)).rejects.toThrow(/Ya cancelado|Abort/i);
     expect(fNever).not.toHaveBeenCalled();
+  });
+
+  it.each([['4', 4], [null, 3], [undefined, 3]] as const)('conserva reps y peso en texto con sets=%s', (sets, expected) => {
+    const plan = parseCoachPlan({ name: 'A', exercises: [{ name: 'Remo', sets, reps: '8', weight: '60.5' }] });
+    expect(plan).toMatchObject({ routine: { exercises: [{ sets: expected, reps: 8, weight: 60.5 }] } });
+  });
+
+  it.each(['', '  ', '8kg', 'Infinity', '-1', true, [4]])('rechaza valores no válidos como %j', (value) => {
+    expect(parseCoachPlan({ name: 'A', exercises: [{ name: 'Remo', sets: value }] })).toBeUndefined();
+    const plan = parseCoachPlan({ name: 'A', exercises: [{ name: 'Remo', reps: value, weight: value }] });
+    expect(plan?.type === 'routine' && plan.routine.exercises).toEqual([{ name: 'Remo', sets: 3 }]);
   });
 
   it('extractCoachPlan valida rutinas y programas y descarta bloques incompletos o inválidos', () => {

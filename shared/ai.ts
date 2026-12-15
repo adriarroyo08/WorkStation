@@ -130,18 +130,20 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const nonEmpty = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 const nonNegativeNumber = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined);
 
+function parseDraftNumber(value: unknown): number | undefined {
+  return nonNegativeNumber(typeof value === 'string' && value.trim() ? Number(value) : value);
+}
+
 function parseExerciseDraft(raw: unknown): RoutineDraft['exercises'][number] | undefined {
   if (!isRecord(raw)) return undefined;
   const name = nonEmpty(raw.name);
   if (!name) return undefined;
-  let sets = 3;
-  if (raw.sets !== undefined) {
-    if (typeof raw.sets !== 'number' || !Number.isFinite(raw.sets) || raw.sets < 1) return undefined;
-    sets = Math.min(20, Math.round(raw.sets));
-  }
-  const reps = nonNegativeNumber(raw.reps);
+  const count = parseDraftNumber(raw.sets ?? 3);
+  if (count === undefined || count < 1) return undefined;
+  const sets = Math.min(20, Math.round(count));
+  const reps = parseDraftNumber(raw.reps);
   const reps_min = nonNegativeNumber(raw.reps_min);
-  const weight = nonNegativeNumber(raw.weight);
+  const weight = parseDraftNumber(raw.weight);
   const durationSec = nonNegativeNumber(raw.durationSec);
   const restSec = nonNegativeNumber(raw.restSec);
   const notes = nonEmpty(raw.notes);
