@@ -21,6 +21,7 @@ export const CHANGELOG: Release[] = [
       'Si falla una consulta del Coach IA, puedes reintentar la pregunta sin duplicarla en la conversación.',
       'El Coach IA cancela la consulta si sales de la pantalla, corta peticiones colgadas y solo ofrece guardar rutinas válidas.',
       'Si falla el almacenamiento al arrancar, puedes recargar la app o intentar descargar una copia de tus datos.',
+      'Si no podemos guardar tus cambios en el dispositivo, te avisamos para que exportes una copia JSON desde Ajustes.',
     ],
   },
   {

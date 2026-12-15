@@ -9,6 +9,13 @@ const active = {
 };
 
 describe('restoreTrainingState', () => {
+  it('no reabre una sesión que ya está en el historial', () => {
+    const data = { workouts: [{ ...active, endedAt: '2026-01-01T10:30:00Z' }] };
+    const state = restoreTrainingState(data, active);
+    expect(state.active).toBeNull();
+    expect(state.data.workouts).toHaveLength(1);
+  });
+
   it('arranca con los datos iniciales si no hay registros', () => {
     const state = restoreTrainingState(undefined, undefined);
     expect(state.active).toBeNull();

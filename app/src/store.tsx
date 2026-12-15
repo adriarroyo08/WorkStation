@@ -1,8 +1,9 @@
-import { del, get, set } from 'idb-keyval';
+import { del, get, set, setMany } from 'idb-keyval';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AiConfig } from '../../shared/ai';
 import { AI_PROVIDERS } from '../../shared/ai';
 import { restoreTrainingState } from '../../shared/startup';
+import { createLocalWriter } from '../../shared/writeWarning';
 import type { Settings, Workout, WorkstationData } from '../../shared/types';
 import { isNative, native } from './native';
 import { dailySnapshot } from './backups';
@@ -10,6 +11,8 @@ import { setWeightUnit } from '../../shared/units';
 
 // Todo se guarda en el navegador (IndexedDB). Nada sale del dispositivo salvo las llamadas a la IA que tú configures.
 interface Store {
+  finish: (done: Workout) => void;
+  writeFailed: boolean;
   data: WorkstationData;
   settings: Settings;
   active: Workout | null;
@@ -27,9 +30,22 @@ const Ctx = createContext<Store | null>(null);
 
 const defaultAi = (): AiConfig => ({ providerId: 'gemini', baseUrl: AI_PROVIDERS[0].baseUrl, model: AI_PROVIDERS[0].defaultModel, apiKey: '' });
 
+function measureWarning(node: HTMLDivElement | null) {
+  if (!node) return;
+  const style = document.documentElement.style;
+  const observer = new ResizeObserver(() => style.setProperty('--warning-height', node.offsetHeight + 'px'));
+  observer.observe(node);
+  return () => {
+    observer.disconnect();
+    style.removeProperty('--warning-height');
+  };
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<{ data: WorkstationData; active: Workout | null; ai: AiConfig } | null>(null);
   const [startupError, setStartupError] = useState<Error | null>(null);
+  const [writeFailed, setWriteFailed] = useState(false);
+  const [{ save, retry }] = useState(() => createLocalWriter(setMany, setWriteFailed));
 
   useEffect(() => {
     let cancelled = false;
@@ -39,7 +55,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const [rawData, rawActive, ai] = await Promise.all([get('data'), get('active'), get<AiConfig>('ai')]);
         if (cancelled) return;
         const { data, active } = restoreTrainingState(rawData, rawActive);
-        await set('data', data);
+        await save({ data });
         if (cancelled) return;
         setState({ data, active, ai: ai ?? defaultAi() });
         snapshotTimer = setTimeout(() => void dailySnapshot(data).catch(() => {}), 3000);
@@ -53,46 +69,73 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       clearTimeout(snapshotTimer);
     };
-  }, []);
+  }, [save]);
 
-  const update = useCallback((fn: (d: WorkstationData) => void) => {
-    setState((s) => {
-      if (!s) return s;
-      const d = structuredClone(s.data);
-      fn(d);
-      set('data', d);
-      return { ...s, data: d };
-    });
-  }, []);
+  const finish = useCallback(
+    (done: Workout) => {
+      setState((s) => {
+        if (!s || s.active?.id !== done.id) return s;
+        const data = { ...s.data, workouts: [...s.data.workouts, done] };
+        void save({ data, active: null });
+        return { ...s, data, active: null };
+      });
+    },
+    [save],
+  );
 
-  const replace = useCallback((d: WorkstationData) => {
-    set('data', d);
-    setState((s) => (s ? { ...s, data: d } : s));
-  }, []);
+  const update = useCallback(
+    (fn: (d: WorkstationData) => void) => {
+      setState((s) => {
+        if (!s) return s;
+        const d = structuredClone(s.data);
+        fn(d);
+        void save({ data: d });
+        return { ...s, data: d };
+      });
+    },
+    [save],
+  );
 
-  const apply = useCallback((fn: (d: WorkstationData) => WorkstationData) => {
-    setState((s) => {
-      if (!s) return s;
-      const d = fn(s.data);
-      if (d === s.data) return s;
-      set('data', d);
-      return { ...s, data: d };
-    });
-  }, []);
+  const replace = useCallback(
+    (d: WorkstationData) => {
+      void save({ data: d });
+      setState((s) => (s ? { ...s, data: d } : s));
+    },
+    [save],
+  );
 
-  const setActive = useCallback((w: Workout | null | ((w: Workout) => Workout)) => {
-    setState((s) => {
-      if (!s) return s;
-      const next = typeof w === 'function' ? (s.active ? w(s.active) : null) : w;
-      set('active', next);
-      return { ...s, active: next };
-    });
-  }, []);
+  const apply = useCallback(
+    (fn: (d: WorkstationData) => WorkstationData) => {
+      setState((s) => {
+        if (!s) return s;
+        const d = fn(s.data);
+        if (d === s.data) return s;
+        void save({ data: d });
+        return { ...s, data: d };
+      });
+    },
+    [save],
+  );
 
-  const setAi = useCallback((ai: AiConfig) => {
-    set('ai', ai);
-    setState((s) => (s ? { ...s, ai } : s));
-  }, []);
+  const setActive = useCallback(
+    (w: Workout | null | ((w: Workout) => Workout)) => {
+      setState((s) => {
+        if (!s) return s;
+        const next = typeof w === 'function' ? (s.active ? w(s.active) : null) : w;
+        void save({ active: next });
+        return { ...s, active: next };
+      });
+    },
+    [save],
+  );
+
+  const setAi = useCallback(
+    (ai: AiConfig) => {
+      void save({ ai });
+      setState((s) => (s ? { ...s, ai } : s));
+    },
+    [save],
+  );
 
   const setSettings = useCallback((p: Partial<Settings>) => update((d) => void (d.settings = { ...d.settings, ...p })), [update]);
 
@@ -122,7 +165,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   if (!state) return <div className="center muted">Cargando…</div>;
   // Unidad de peso activa para todo el árbol (se fija antes de renderizar a los hijos).
   setWeightUnit(state.data.settings.unit);
-  return <Ctx.Provider value={{ ...state, settings: state.data.settings, update, replace, apply, setActive, setAi, setSettings }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ ...state, settings: state.data.settings, update, replace, apply, setActive, setAi, setSettings, finish, writeFailed }}>
+      {writeFailed && (
+        <div ref={measureWarning} role="alert" className="write-warning">
+          No se pudo guardar en este dispositivo. Termina primero el entrenamiento en curso y luego exporta una copia JSON desde Ajustes.{' '}
+          <button className="outline small" onClick={retry}>
+            Reintentar
+          </button>
+        </div>
+      )}
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useStore() {

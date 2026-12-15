@@ -25,5 +25,6 @@ export function restoreTrainingState(rawData: unknown, rawActive: unknown) {
   ) {
     throw new Error('No se puede recuperar el entrenamiento en curso.');
   }
+  if (data.workouts.some((workout) => workout.id === active.id)) return { data, active: null };
   return { data, active: active as Workout };
 }
