@@ -181,23 +181,7 @@ test('recupera la edición pendiente de un entreno tras recargar sin conexión',
   expect(original).toMatchObject({ id: workoutId, doc: docWithWeight(100) });
   const writesBeforeEdit = sb.recordWrites;
 
-  const pending = () => page.evaluate(() => new Promise<SyncRecord[] | undefined>((resolve, reject) => {
-    const open = indexedDB.open('keyval-store');
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const db = open.result;
-      const tx = db.transaction('keyval', 'readonly');
-      const read = tx.objectStore('keyval').get('cloud-pending');
-      tx.oncomplete = () => {
-        db.close();
-        resolve(read.result);
-      };
-      tx.onabort = () => {
-        db.close();
-        reject(tx.error);
-      };
-    };
-  }));
+  const pending = () => readPending(page);
   const openWorkout = async () => {
     await tab(page, 'Historial').click();
     await page.getByRole('button', { name: /Pierna A/ }).click();
@@ -239,14 +223,25 @@ test('recupera la edición pendiente de un entreno tras recargar sin conexión',
   await expect(editedSet).toBeVisible();
 });
 
-test('conserva una edición durante el arranque y sube la siguiente en orden durante un flush', async ({ page, context, errors }) => {
-  void errors;
-  const sb = new FakeSupabase();
-  await sb.attach(context);
-  await seed(page, SAMPLE);
-  await signIn(page, 'ana@example.com');
-  await expect(page.getByRole('status').filter({ hasText: /^Sincronizado/ })).toBeVisible();
+const readPending = (page: Page) => page.evaluate(() => new Promise<SyncRecord[] | undefined>((resolve, reject) => {
+  const open = indexedDB.open('keyval-store');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const db = open.result;
+    const tx = db.transaction('keyval', 'readonly');
+    const read = tx.objectStore('keyval').get('cloud-pending');
+    tx.oncomplete = () => {
+      db.close();
+      resolve(read.result);
+    };
+    tx.onabort = () => {
+      db.close();
+      reject(tx.error);
+    };
+  };
+}));
 
+async function seedPending(page: Page) {
   const pendingFolder: SyncRecord = {
     collection: 'folders',
     id: 'pending-folder',
@@ -265,6 +260,51 @@ test('conserva una edición durante el arranque y sube la siguiente en orden dur
       tx.onabort = () => { db.close(); reject(tx.error); };
     };
   }), pendingFolder);
+
+  return pendingFolder;
+}
+
+for (const failedKey of ['cloud-config', 'cloud-pending']) {
+  test(`conserva la cola de disco y la edición posterior al fallo de ${failedKey}`, async ({ page, context, errors }) => {
+    void errors;
+    const sb = new FakeSupabase();
+    await sb.attach(context);
+    await seed(page, SAMPLE);
+    await signIn(page, 'ana@example.com');
+    await expect(page.getByRole('status').filter({ hasText: /^Sincronizado/ })).toBeVisible();
+    const folder = await seedPending(page);
+    await page.addInitScript((failedKey) => {
+      const get = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function (key) {
+        if (key === failedKey) {
+          IDBObjectStore.prototype.get = get;
+          document.documentElement.dataset.failedRead = failedKey;
+          throw new DOMException('Lectura fallida', 'UnknownError');
+        }
+        return get.call(this, key);
+      };
+    }, failedKey);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-failed-read', failedKey);
+    await tab(page, 'Perfil').click();
+    await openSettings(page);
+    await page.getByLabel('Objetivo semanal (entrenos)').selectOption('5');
+    await expect.poll(() => readPending(page)).toMatchObject([
+      folder,
+      { collection: 'settings', doc: { weeklyGoal: 5 } },
+    ]);
+  });
+}
+
+test('conserva una edición durante el arranque y sube la siguiente en orden durante un flush', async ({ page, context, errors }) => {
+  void errors;
+  const sb = new FakeSupabase();
+  await sb.attach(context);
+  await seed(page, SAMPLE);
+  await signIn(page, 'ana@example.com');
+  await expect(page.getByRole('status').filter({ hasText: /^Sincronizado/ })).toBeVisible();
+
+  const pendingFolder = await seedPending(page);
 
   const goals: number[] = [];
   let releaseUpload!: () => void;
@@ -301,7 +341,6 @@ test('conserva una edición durante el arranque y sube la siguiente en orden dur
       return request;
     };
   });
-
   await page.clock.install();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-pending-read', 'held');

@@ -3,7 +3,7 @@ import { apiKeyExpiry, type RecoveryApiKey } from '../../shared/api-keys';
 // - Cola de cambios pendientes (sobrevive a recargas y a estar sin conexión).
 // - Descarga incremental por `updated_at` y aviso en tiempo real desde otros dispositivos.
 import type { RealtimeChannel, SupabaseClient, User } from '@supabase/supabase-js';
-import { del, get, set } from 'idb-keyval';
+import { del, get, set, update } from 'idb-keyval';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { applyRemote, createSyncQueue, diff, estimateClockOffset, initialUpload, mergePending, rebaseSnapshot, recordKey, snapshot, type SyncRecord } from '../../shared/sync';
 import type { WorkstationData } from '../../shared/types';
@@ -83,7 +83,7 @@ let userId: string | null = null;
 /** Mientras el diálogo de cambio de cuenta está abierto, nada se sube: iría a la cuenta nueva. */
 let switching = false;
 let pending = new Map<string, SyncRecord>();
-let loadingPending = false;
+let pendingLoad: 'loading' | 'failed' | 'ready' = 'loading';
 const queueSync = createSyncQueue();
 /** Cambios pendientes que el servidor rechaza por tamaño o cuota: no se reenvían hasta que cambien o se pida a mano. */
 const blocked = new Map<string, { client_updated_at: string; code: SyncLimitCode }>();
@@ -100,7 +100,14 @@ let getData: () => WorkstationData = () => {
 let applyData: (fn: (d: WorkstationData) => WorkstationData) => void = () => {};
 
 const savePending = async () => {
-  if (!loadingPending) await set('cloud-pending', [...pending.values()]);
+  if (pendingLoad === 'loading') return;
+  if (pendingLoad === 'failed') {
+    // Hasta completar setup, cada escritura debe preservar la cola que no pudimos leer.
+    const local = new Map(pending);
+    await update<SyncRecord[]>('cloud-pending', (stored) => [...mergePending(stored ?? [], local).values()]);
+    return;
+  }
+  await set('cloud-pending', [...pending.values()]);
 };
 
 async function makeClient(): Promise<SupabaseClient | null> {
@@ -110,11 +117,17 @@ async function makeClient(): Promise<SupabaseClient | null> {
 }
 
 async function setup() {
-  loadingPending = true;
-  const stored = await get<CloudConfig>('cloud-config');
-  if (stored?.url && stored.anonKey) cfg = stored;
-  pending = mergePending((await get<SyncRecord[]>('cloud-pending')) ?? [], pending);
-  loadingPending = false;
+  pendingLoad = 'loading';
+  try {
+    const stored = await get<CloudConfig>('cloud-config');
+    if (stored?.url && stored.anonKey) cfg = stored;
+    pending = mergePending((await get<SyncRecord[]>('cloud-pending')) ?? [], pending);
+    pendingLoad = 'ready';
+  } catch (error) {
+    pendingLoad = 'failed';
+    if (pending.size) await savePending();
+    throw error;
+  }
   await savePending();
   clockOffset = (await get<number>('cloud-clock-offset')) ?? 0;
   emit({ configured: !!(cfg.url && cfg.anonKey), pending: pending.size });
@@ -575,10 +588,10 @@ export function useCloudSync() {
     }
     const changes = diff(prev.current, d, serverNow());
     prev.current = snapshot(d);
-    if (!changes.length || (!state.configured && !loadingPending)) return;
+    if (!changes.length || (!state.configured && pendingLoad === 'ready')) return;
     for (const r of changes) pending.set(recordKey(r.collection, r.id), r);
     emit({ pending: pending.size });
-    savePending();
+    void savePending().catch((e) => emit({ status: 'error', error: String(e) }));
     schedule(flush, 1500);
   }, [store.data]);
 }
