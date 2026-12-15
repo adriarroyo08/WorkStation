@@ -5,10 +5,9 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ## [Sin publicar]
 
-- En Historial y Entrenar es más fácil tocar Lista, Calendario, Carpeta y Añadir ejercicio. (#234)
-
 ### Añadido
 
+- Reintento de la carga del catálogo de ejercicios sin recargar la app (#236).
 - Mesociclos: una carpeta de rutinas se convierte en programa de 4 a 12 semanas con plantillas, fases, prescripción por % de 1RM o RPE y seguimiento; sin migraciones (el programa viaja en la carpeta) (#137).
 - 30 ejercicios en la biblioteca base para cuello, abductores, aductores, lumbar, trapecio, antebrazo, gemelos, glúteos e isquios, sin duplicar ejercicios ya importados del catálogo (#180).
 - Exportación optativa a Health Connect en Android: sesiones terminadas en el móvil, con pulso solo si hay muestras reales y permiso, sin duplicados (#163); requiere declarar los tipos de datos en Play Console antes de publicar.
@@ -20,6 +19,7 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 ### Corregido
 
 - Reloj Wear OS: un `end` o `restEnd` con `null` en el JSON ya no se lee como 0 (fin de descanso en 1970), y la lógica del reloj tiene pruebas unitarias JVM (#221).
+- En Historial y Entrenar es más fácil tocar Lista, Calendario, Carpeta y Añadir ejercicio. (#234)
 - Si falla el almacenamiento al arrancar, la app ofrece recargar o intentar descargar una copia de los datos (#218).
 
 - Coach IA: reintenta una pregunta tras un fallo del proveedor sin duplicarla en la conversación (#204).
