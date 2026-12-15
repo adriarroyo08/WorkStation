@@ -142,10 +142,10 @@ function parseExerciseDraft(raw: unknown): RoutineDraft['exercises'][number] | u
   if (count === undefined || count < 1) return undefined;
   const sets = Math.min(20, Math.round(count));
   const reps = parseDraftNumber(raw.reps);
-  const reps_min = nonNegativeNumber(raw.reps_min);
+  const reps_min = parseDraftNumber(raw.reps_min);
   const weight = parseDraftNumber(raw.weight);
-  const durationSec = nonNegativeNumber(raw.durationSec);
-  const restSec = nonNegativeNumber(raw.restSec);
+  const durationSec = parseDraftNumber(raw.durationSec);
+  const restSec = parseDraftNumber(raw.restSec);
   const notes = nonEmpty(raw.notes);
   const superset = nonEmpty(raw.superset);
   return {

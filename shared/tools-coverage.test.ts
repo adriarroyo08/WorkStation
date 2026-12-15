@@ -162,9 +162,20 @@ describe('cliente de IA', () => {
     expect(plan).toMatchObject({ routine: { exercises: [{ sets: expected, reps: 8, weight: 60.5 }] } });
   });
 
+  it('conserva el mínimo de repeticiones, la duración y el descanso en texto', () => {
+    const plan = parseCoachPlan({
+      name: 'A',
+      exercises: [{ name: 'Remo', reps_min: '6', durationSec: '30', restSec: '120' }],
+    });
+    expect(plan).toMatchObject({ routine: { exercises: [{ reps_min: 6, durationSec: 30, restSec: 120 }] } });
+  });
+
   it.each(['', '  ', '8kg', 'Infinity', '-1', true, [4]])('rechaza valores no válidos como %j', (value) => {
     expect(parseCoachPlan({ name: 'A', exercises: [{ name: 'Remo', sets: value }] })).toBeUndefined();
-    const plan = parseCoachPlan({ name: 'A', exercises: [{ name: 'Remo', reps: value, weight: value }] });
+    const plan = parseCoachPlan({
+      name: 'A',
+      exercises: [{ name: 'Remo', reps: value, weight: value, reps_min: value, durationSec: value, restSec: value }],
+    });
     expect(plan?.type === 'routine' && plan.routine.exercises).toEqual([{ name: 'Remo', sets: 3 }]);
   });
 
