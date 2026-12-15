@@ -266,7 +266,7 @@ export interface HevyImport {
 export function importHevyCsv(data: WorkstationData, csv: string): HevyImport {
   const { header, rows } = parseCsvWithHeader(csv);
   if (!header) throw new Error('El CSV de Hevy está vacío.');
-  const missing = ['title', 'start_time'].filter((h) => !header.includes(h));
+  const missing = ['title', 'start_time', 'exercise_title'].filter((h) => !header.includes(h));
   if (missing.length) throw new Error(`El CSV no tiene las cabeceras esperadas de Hevy (${missing.join(', ')}).`);
   const byKey = new Map<string, Workout>();
   for (const r of rows) {
@@ -353,10 +353,11 @@ export const hevySummary = (r: HevyImport) =>
     : `Importados ${r.workouts} entrenamientos desde Hevy` + (r.routines ? ` y ${r.routines} rutinas (carpeta «Hevy»).` : '.');
 
 function importWorkouts(data: WorkstationData, ws: Workout[]): HevyImport {
-  if (!ws.length) return { workouts: 0, routines: 0 };
+  const valid = ws.filter((w) => w.exercises.length > 0);
+  if (!valid.length) return { workouts: 0, routines: 0 };
   relinkHevyExercises(data);
-  upsertWorkouts(data, ws);
-  return { workouts: ws.length, routines: addHevyRoutines(data, ws) };
+  upsertWorkouts(data, valid);
+  return { workouts: valid.length, routines: addHevyRoutines(data, valid) };
 }
 
 // Las exportaciones de Hevy no traen las rutinas, pero cada entreno lleva su nombre: se reconstruye cada rutina

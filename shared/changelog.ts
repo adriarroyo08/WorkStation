@@ -10,7 +10,7 @@ export const CHANGELOG: Release[] = [
     version: '1.25.0',
     date: '2026-11-12',
     items: [
-      'Al importar un CSV de Hevy desde Ajustes, la app avisa si el fichero está vacío, no es válido o no contiene entrenamientos válidos.',
+      'Al importar un CSV de Hevy, la app avisa si el fichero está vacío, no es válido o no contiene entrenamientos válidos.',
       'Si falla la carga del catálogo de ejercicios, puedes reintentarla sin recargar la app.',
       'Antes de sincronizar tus medidas corporales y tu pulso te pedimos tu consentimiento explícito, al crear la cuenta o una sola vez si ya la tenías.',
       'Si falla una consulta del Coach IA, puedes reintentar la pregunta sin duplicarla en la conversación.',

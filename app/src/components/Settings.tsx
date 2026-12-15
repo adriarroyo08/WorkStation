@@ -4,7 +4,7 @@ import { ask } from '../dialog';
 import { useState } from 'react';
 import { AI_PROVIDERS, chat } from '../../../shared/ai';
 import { emptyData, mergeData, normalizeData } from '../../../shared/data';
-import { hevySummary, importHevyCsv } from '../../../shared/hevy';
+import { importHevyCsvFile, readTextFile } from '../files';
 import { downloadFile, useStore } from '../store';
 import { DevicesPanel } from './DevicesSheet';
 import HealthConnectSettings from './HealthConnectSettings';
@@ -27,14 +27,6 @@ export default function Settings({ onBack }: { onBack: () => void }) {
   const [test, setTest] = useState('');
   const [testBad, setTestBad] = useState(false);
   const provider = AI_PROVIDERS.find((p) => p.id === cfg.providerId);
-
-  const readFile = (accept: string, cb: (text: string) => void) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = accept;
-    input.onchange = () => input.files?.[0]?.text().then(cb, (e) => ask.error(`Error: ${(e as Error).message}`));
-    input.click();
-  };
 
   const testAi = async () => {
     setAi(cfg);
@@ -279,7 +271,7 @@ export default function Settings({ onBack }: { onBack: () => void }) {
         <button
           className="outline full"
           onClick={() =>
-            readFile('.json,application/json', async (t) => {
+            readTextFile('.json,application/json', async (t) => {
               try {
                 await snapshot(data, 'antes de importar');
                 replace(normalizeData(mergeData(data, normalizeData(JSON.parse(t)))));
@@ -292,29 +284,10 @@ export default function Settings({ onBack }: { onBack: () => void }) {
         >
           Importar backup (JSON)
         </button>
-        <button
-          className="outline full"
-          onClick={() =>
-            readFile('.csv,text/csv', async (t) => {
-              try {
-                const d = structuredClone(data);
-                const r = importHevyCsv(d, t);
-                if (!r.workouts) {
-                  ask.error(hevySummary(r));
-                  return;
-                }
-                await snapshot(data, 'antes de importar');
-                replace(d);
-                ask.notice(hevySummary(r));
-              } catch (e) {
-                ask.error(`Error: ${(e as Error).message}`);
-              }
-            })
-          }
-        >
+        <button className="outline full" onClick={() => importHevyCsvFile(data, replace)}>
           Importar CSV de Hevy
         </button>
-        <button className="outline full" onClick={() => readFile('.csv,text/csv', setStrongCsv)}>
+        <button className="outline full" onClick={() => readTextFile('.csv,text/csv', setStrongCsv)}>
           Importar CSV de Strong
         </button>
         <p className="small muted">
