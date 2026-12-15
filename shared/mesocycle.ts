@@ -158,7 +158,7 @@ export function lastProgramResult(data: WorkstationData, routine: Routine) {
   if (!folder) return;
   let latest: Workout | undefined;
   for (const w of data.workouts) {
-    if (!w.endedAt || w.program?.folderId !== folder.id || w.routineId !== routine.id || w.startedAt < folder.mesocycle.startedAt) continue;
+    if (!w.endedAt || w.routineId !== routine.id || w.startedAt < folder.mesocycle.startedAt) continue;
     if (!latest?.endedAt || w.endedAt > latest.endedAt) latest = w;
   }
   if (latest) return { date: latest.startedAt, sets: workoutSetCount(latest), volume: workoutVolume(latest, data.exercises) };

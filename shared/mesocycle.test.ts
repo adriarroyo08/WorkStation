@@ -60,14 +60,34 @@ describe('última marca del programa', () => {
 
   it('elige la última sesión de la misma variante y bloque aunque el historial esté desordenado', () => {
     const d = program();
-    d.workouts = [session(2), session(1), session(3, 'b'), { ...session(4), program: undefined }];
+    d.workouts = [session(2), session(1), session(3, 'b')];
     expect(lastProgramResult(d, d.routines[0])).toEqual({ date: session(2).startedAt, sets: 1, volume: 400 });
+  });
+
+  it('cuenta la sesión del reloj sin metadatos de programa aunque haya una marca anterior', () => {
+    const d = program();
+    const watch = done('watch', session(2).startedAt, 'a', 90);
+    d.workouts = [session(1), watch];
+    expect(lastProgramResult(d, d.routines[0])).toEqual({ date: watch.startedAt, sets: 1, volume: 450 });
+  });
+
+  it('actualiza la marca tras completar todas las semanas si el programa sigue abierto', () => {
+    const d = program();
+    const f = d.folders[0] as Parameters<typeof mesoProgress>[1];
+    const { total } = mesoProgress(d, f);
+    d.workouts = Array.from({ length: total }, (_, i) => session(i, i % 2 ? 'b' : 'a'));
+    expect(mesoProgress(d, f).finished).toBe(true);
+    const extra = workoutForRoutine(d, d.routines[0]);
+    expect(extra.program).toBeUndefined();
+    const date = session(total).startedAt;
+    d.workouts.push({ ...extra, startedAt: date, endedAt: date, exercises: done('extra', date, 'a', 100).exercises });
+    expect(lastProgramResult(d, d.routines[0])).toEqual({ date, sets: 1, volume: 500 });
   });
 
   it('omite la marca sin historial del bloque actual', () => {
     const d = program();
     expect(lastProgramResult(d, d.routines[0])).toBeUndefined();
-    d.workouts = [session(-1), { ...session(1), program: { ...session(1).program!, folderId: 'otra' } }];
+    d.workouts = [session(-1), session(1, 'b')];
     expect(lastProgramResult(d, d.routines[0])).toBeUndefined();
   });
 
