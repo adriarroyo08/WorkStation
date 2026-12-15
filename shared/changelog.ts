@@ -14,7 +14,6 @@ export const CHANGELOG: Release[] = [
       'Antes de sincronizar tus medidas corporales y tu pulso te pedimos tu consentimiento explícito, al crear la cuenta o una sola vez si ya la tenías.',
       'Si falla una consulta del Coach IA, puedes reintentar la pregunta sin duplicarla en la conversación.',
       'Si falla el almacenamiento al arrancar, puedes recargar la app o intentar descargar una copia de tus datos.',
-      'Si no podemos guardar tus cambios en el dispositivo, te avisamos para que exportes una copia JSON desde Ajustes.',
     ],
   },
   {

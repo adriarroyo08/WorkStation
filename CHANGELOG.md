@@ -18,7 +18,6 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ### Corregido
 
-- Aviso si falla el guardado local, con indicaciones para exportar una copia JSON sin cerrar la sesión (#245).
 - Reloj Wear OS: un `end` o `restEnd` con `null` en el JSON ya no se lee como 0 (fin de descanso en 1970), y la lógica del reloj tiene pruebas unitarias JVM (#221).
 - Si falla el almacenamiento al arrancar, la app ofrece recargar o intentar descargar una copia de los datos (#218).
 

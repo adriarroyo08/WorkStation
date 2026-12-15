@@ -28,43 +28,6 @@ function storedActive(page: Page) {
   );
 }
 
-test('avisa si falla el guardado de una serie y conserva el entrenamiento hasta poder guardarlo', async ({ page, errors }) => {
-  void errors;
-  await seed(page, SAMPLE);
-  await page.locator('.today').getByRole('button', { name: 'Empezar' }).click();
-  const name = page.getByRole('textbox', { name: 'Nombre del entrenamiento' });
-  await expect(name).toBeVisible();
-  await page.evaluate(() => {
-    const put = IDBObjectStore.prototype.put;
-    window.addEventListener(
-      'restore-put',
-      () => {
-        IDBObjectStore.prototype.put = put;
-      },
-      { once: true },
-    );
-    IDBObjectStore.prototype.put = function (value, key) {
-      const request = put.call(this, value, key);
-      if (key === 'active') this.transaction.abort();
-      return request;
-    };
-  });
-  const completed = page.getByRole('button', { name: 'Completar serie' }).first();
-  await completed.click();
-  const warning = page.getByRole('alert').filter({ hasText: /guardar en este dispositivo.*JSON.*Ajustes/i });
-  await expect(warning).toBeVisible();
-  await name.fill('En memoria');
-  await expect(name).toHaveValue('En memoria');
-  await expect(completed).toHaveAttribute('aria-pressed', 'true');
-  await expect(warning).toHaveCount(1);
-  await page.evaluate(() => {
-    window.dispatchEvent(new Event('restore-put'));
-  });
-  await name.fill('Recuperado');
-  await expect(warning).toHaveCount(0);
-  await expect.poll(async () => (await storedActive(page))?.exercises[0].sets[0].done).toBe(true);
-});
-
 for (const action of ['descartar', 'terminar'] as const) {
   test(`recupera un entrenamiento estándar al recargar y limpia los temporizadores al ${action}`, async ({ page, errors }) => {
     void errors;
