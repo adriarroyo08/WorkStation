@@ -1,17 +1,37 @@
-type Key = 'data' | 'active' | 'ai';
+type Changes = Partial<Record<'data' | 'active' | 'ai', unknown>>;
 
-// Cada escritura sustituye el valor completo de su clave. Guardar otra clave no repara el fallo.
-export function createLocalWriter(write: (key: Key, value: unknown) => Promise<void>, warn: (visible: boolean) => void) {
-  const failed = new Set<Key>();
-  return async (key: Key, value: unknown) => {
+export function createLocalWriter(write: (entries: [string, unknown][]) => Promise<void>, warn: (visible: boolean) => void) {
+  const pending = new Map<string, Changes>();
+  const failed = new Set<string>();
+
+  async function save(changes: Changes) {
+    // Hasta confirmar el cierre, incluso un nuevo entrenamiento debe guardarse
+    // junto con el historial para no sobrescribir la única copia en disco.
+    const closing = pending.get('active');
+    if (closing && 'data' in closing && ('data' in changes || 'active' in changes)) changes = { ...closing, ...changes };
+    const keys = Object.keys(changes);
+    for (const key of keys) pending.set(key, changes);
+    let success = true;
     try {
-      await write(key, value);
+      await write(Object.entries(changes));
     } catch {
-      const first = failed.size === 0;
-      failed.add(key);
-      if (first) warn(true);
-      return;
+      success = false;
     }
-    if (failed.delete(key) && failed.size === 0) warn(false);
-  };
+    const wasVisible = failed.size > 0;
+    for (const key of keys) {
+      if (pending.get(key) !== changes) continue;
+      if (success) {
+        pending.delete(key);
+        failed.delete(key);
+      } else failed.add(key);
+    }
+    if (wasVisible !== failed.size > 0) warn(!wasVisible);
+  }
+
+  function retry() {
+    for (const changes of new Set(pending.values())) {
+      if (Object.keys(changes).some((key) => failed.has(key))) void save({ ...changes });
+    }
+  }
+  return { save, retry };
 }

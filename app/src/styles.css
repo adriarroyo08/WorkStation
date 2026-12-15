@@ -498,16 +498,11 @@ button.card {
 .write-warning {
   position: sticky;
   top: 0;
-  z-index: 6;
+  z-index: 61;
   padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
   background: var(--bg);
   border-bottom: 2px solid var(--warn);
   text-align: center;
-}
-
-/* Evita que el aviso tape el botón Terminar al desplazarse. */
-.write-warning ~ .app .sticky {
-  position: relative;
 }
 
 .active-banner {
@@ -615,7 +610,7 @@ button.card {
 /* Entrenamiento */
 .sticky {
   position: sticky;
-  top: 0;
+  top: var(--warning-height, 0px);
   background: var(--bg);
   padding: 6px 0;
   z-index: 5;
@@ -1149,6 +1144,7 @@ button.card {
 .modal {
   position: fixed;
   inset: 0;
+  top: var(--warning-height, 0px);
   background: rgba(0, 0, 0, 0.55);
   z-index: 20;
   display: flex;
@@ -1159,7 +1155,7 @@ button.card {
   background: var(--bg);
   width: 100%;
   max-width: 720px;
-  max-height: 88dvh;
+  max-height: min(88dvh, 100%);
   overflow: auto;
   border-radius: 18px 18px 0 0;
   padding: 12px 16px calc(16px + env(safe-area-inset-bottom));

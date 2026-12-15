@@ -92,13 +92,12 @@ export function finishActive(store: Store): boolean {
   if (!done) return false;
   const hr = summarizeHeartRate(Date.parse(a.startedAt), takeSamples());
   if (hr) done.heartRate = hr;
-  store.update((d) => void d.workouts.push(done));
+  store.finish(done);
   const session = buildHealthExport(done);
   if (session) native.healthConnectExport(session);
   rest.stop();
   stopwatch.clear();
   native.workoutEnded();
-  store.setActive(null);
   summary.show(done.id);
   return true;
 }
