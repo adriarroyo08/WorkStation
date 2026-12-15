@@ -10,6 +10,7 @@ export const CHANGELOG: Release[] = [
     version: '1.25.0',
     date: '2026-11-12',
     items: [
+      'En Ajustes → Acerca de se indica que Workstation es una herramienta deportiva, no un dispositivo médico.',
       'Al importar un CSV de Hevy, la app avisa si el fichero está vacío, no es válido o no contiene entrenamientos válidos.',
       'En el reloj, el texto sobre el naranja se lee mejor y, en las listas de ejercicios, la variante (barra, mancuernas…) se ve siempre en su propia línea.',
       'En Historial y Entrenar es más fácil tocar Lista, Calendario, Carpeta y Añadir ejercicio.',

@@ -76,6 +76,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.locator('.article-card').first().click();
     await expect(page.locator('.article-body')).toBeVisible();
     await audit('Lectura de artículo');
+    await tab(page, 'Perfil').click();
+    await page.getByRole('button', { name: 'Ajustes', exact: true }).click();
+    await expect(page.getByTestId('aviso-deportivo')).toContainText(/no es un dispositivo médico ni un software clínico/i);
+    await page.getByTestId('aviso-deportivo').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('aviso-deportivo')).toBeVisible();
+    await audit('Ajustes');
   });
 
   test(`registrar una serie solo con teclado y foco visible ${scheme}`, async ({ page, errors }) => {

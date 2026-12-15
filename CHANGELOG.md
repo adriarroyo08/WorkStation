@@ -7,6 +7,7 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ### Añadido
 
+- Aviso en Ajustes → Acerca de: Workstation es una herramienta deportiva, no un dispositivo médico (#243).
 - Wear OS: el texto sobre el naranja pasa de blanco (3,2:1) a negro (6,4:1), por encima del 4,5:1 de AA, y en las listas de ejercicios la variante (barra, mancuernas…) va en su propia línea y ya no se corta (#235).
 - Explicación breve en castellano de las siglas y anglicismos de los programas (`full body`, `5×5`, `PPL`, `Arnold split`) en la bienvenida inicial y en Explorar programas, sin renombrar carpetas ni rutinas guardadas (#238).
 - Reintento de la carga del catálogo de ejercicios sin recargar la app (#236).
