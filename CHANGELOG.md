@@ -21,6 +21,7 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ### Corregido
 
+- La importación de CSV de Hevy (Ajustes y bienvenida de Entrenar) captura errores, exige `exercise_title` y avisa si el fichero está vacío, carece de las cabeceras esperadas o no contiene entrenamientos válidos sin sustituir datos existentes (#246).
 - Sincronización: conserva los cambios pendientes al arrancar y procesa en orden las solicitudes simultáneas (#217).
 - Coach IA: aborta la petición al salir de la pantalla, aplica timeout con error legible ante respuestas no JSON y valida las rutinas/programas antes de mostrar el botón de guardar (#219).
 - Reloj Wear OS: un `end` o `restEnd` con `null` en el JSON ya no se lee como 0 (fin de descanso en 1970), y la lógica del reloj tiene pruebas unitarias JVM (#221).
