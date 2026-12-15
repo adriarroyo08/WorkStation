@@ -7,6 +7,7 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ### Añadido
 
+- Explicación breve en castellano de las siglas y anglicismos de los programas (`full body`, `5×5`, `PPL`, `Arnold split`) en la bienvenida inicial y en Explorar programas, sin renombrar carpetas ni rutinas guardadas (#238).
 - Reintento de la carga del catálogo de ejercicios sin recargar la app (#236).
 - Mesociclos: una carpeta de rutinas se convierte en programa de 4 a 12 semanas con plantillas, fases, prescripción por % de 1RM o RPE y seguimiento; sin migraciones (el programa viaja en la carpeta) (#137).
 - 30 ejercicios en la biblioteca base para cuello, abductores, aductores, lumbar, trapecio, antebrazo, gemelos, glúteos e isquios, sin duplicar ejercicios ya importados del catálogo (#180).

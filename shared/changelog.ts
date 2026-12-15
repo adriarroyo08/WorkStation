@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
       'En Historial y Entrenar es más fácil tocar Lista, Calendario, Carpeta y Añadir ejercicio.',
       'La sincronización conserva tus cambios pendientes al abrir la app y procesa en orden las solicitudes simultáneas.',
       'Si falla la carga del catálogo de ejercicios, puedes reintentarla sin recargar la app.',
+      'Al elegir tu primer programa verás qué significa cada sigla en castellano (full body, 5×5, PPL y Arnold split).',
       'Antes de sincronizar tus medidas corporales y tu pulso te pedimos tu consentimiento explícito, al crear la cuenta o una sola vez si ya la tenías.',
       'Si falla una consulta del Coach IA, puedes reintentar la pregunta sin duplicarla en la conversación.',
       'El Coach IA cancela la consulta si sales de la pantalla, corta peticiones colgadas y solo ofrece guardar rutinas válidas.',
