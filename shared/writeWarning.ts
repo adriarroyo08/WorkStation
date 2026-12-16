@@ -3,6 +3,7 @@ type Changes = Partial<Record<'data' | 'active' | 'ai', unknown>>;
 export function createLocalWriter(write: (entries: [string, unknown][]) => Promise<void>, warn: (visible: boolean) => void) {
   const pending = new Map<string, Changes>();
   const failed = new Set<string>();
+  const listeners = new Set<(data: unknown) => void>();
 
   async function save(changes: Changes) {
     // Hasta confirmar el cierre, incluso un nuevo entrenamiento debe guardarse
@@ -26,6 +27,13 @@ export function createLocalWriter(write: (entries: [string, unknown][]) => Promi
       } else failed.add(key);
     }
     if (wasVisible !== failed.size > 0) warn(!wasVisible);
+    if (success && 'data' in changes) listeners.forEach((f) => f(changes.data));
+  }
+
+  /** Avisa con los datos que acaban de escribirse, también tras un reintento. Devuelve cómo darse de baja. */
+  function onDataSaved(f: (data: unknown) => void) {
+    listeners.add(f);
+    return () => void listeners.delete(f);
   }
 
   function retry() {
@@ -33,5 +41,5 @@ export function createLocalWriter(write: (entries: [string, unknown][]) => Promi
       if (Object.keys(changes).some((key) => failed.has(key))) void save({ ...changes });
     }
   }
-  return { save, retry };
+  return { save, retry, onDataSaved };
 }

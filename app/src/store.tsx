@@ -13,6 +13,8 @@ import { setWeightUnit } from '../../shared/units';
 interface Store {
   finish: (done: Workout) => void;
   writeFailed: boolean;
+  /** Se llama con los datos cada vez que quedan escritos en disco. Devuelve cómo darse de baja. */
+  onDataSaved: (f: (d: WorkstationData) => void) => () => void;
   data: WorkstationData;
   settings: Settings;
   active: Workout | null;
@@ -45,7 +47,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<{ data: WorkstationData; active: Workout | null; ai: AiConfig } | null>(null);
   const [startupError, setStartupError] = useState<Error | null>(null);
   const [writeFailed, setWriteFailed] = useState(false);
-  const [{ save, retry }] = useState(() => createLocalWriter(setMany, setWriteFailed));
+  const [{ save, retry, onDataSaved }] = useState(() => createLocalWriter(setMany, setWriteFailed));
 
   useEffect(() => {
     let cancelled = false;
@@ -166,7 +168,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Unidad de peso activa para todo el árbol (se fija antes de renderizar a los hijos).
   setWeightUnit(state.data.settings.unit);
   return (
-    <Ctx.Provider value={{ ...state, settings: state.data.settings, update, replace, apply, setActive, setAi, setSettings, finish, writeFailed }}>
+    <Ctx.Provider value={{ ...state, settings: state.data.settings, update, replace, apply, setActive, setAi, setSettings, finish, writeFailed, onDataSaved: onDataSaved as Store['onDataSaved'] }}>
       {writeFailed && (
         <div ref={measureWarning} role="alert" className="write-warning">
           No se pudo guardar en este dispositivo. Termina primero el entrenamiento en curso y luego exporta una copia JSON desde Ajustes.{' '}

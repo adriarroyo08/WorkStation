@@ -10,6 +10,7 @@ export const CHANGELOG: Release[] = [
     version: '1.25.0',
     date: '2026-11-12',
     items: [
+      'Un entreno hecho en el reloj ya no se pierde si el móvil no consigue guardarlo o leerlo: el reloj conserva su copia hasta que queda guardado.',
       'En Ajustes → Acerca de se indica que Workstation es una herramienta deportiva, no un dispositivo médico.',
       'Al importar un CSV de Hevy, la app avisa si el fichero está vacío, no es válido o no contiene entrenamientos válidos.',
       'En el reloj, el texto sobre el naranja se lee mejor y, en las listas de ejercicios, la variante (barra, mancuernas…) se ve siempre en su propia línea.',

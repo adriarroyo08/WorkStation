@@ -22,6 +22,7 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ### Corregido
 
+- Reloj: el móvil solo confirma un entrenamiento cuando está guardado en disco; si falla el guardado o no se puede leer, no se borra y se vuelve a entregar al abrir la app (#257).
 - Aviso si falla el guardado local, con indicaciones para exportar una copia JSON sin cerrar la sesión (#245).
 - La importación de CSV de Hevy (Ajustes y bienvenida de Entrenar) captura errores, exige `exercise_title` y avisa si el fichero está vacío, carece de las cabeceras esperadas o no contiene entrenamientos válidos sin sustituir datos existentes (#246).
 - Sincronización: conserva los cambios pendientes al arrancar y procesa en orden las solicitudes simultáneas (#217).
