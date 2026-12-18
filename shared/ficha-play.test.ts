@@ -52,7 +52,7 @@ describe('ficha de Google Play y Wear OS para la beta cerrada (issue #161)', () 
     expect(section3Match).not.toBeNull();
     const s3 = section3Match![0];
 
-    const blocks = [...s3.matchAll(/```text\r?\n([\s\S]*?)\r?\n```/g)].map((m) => m[1]);
+    const blocks = [...s3.matchAll(/```text\r?\n([\s\S]*?)\r?\n```/g)].map((m) => m[1].replace(/\r\n/g, '\n'));
     expect(blocks.length).toBeGreaterThanOrEqual(3);
 
     const title = blocks[0];
@@ -65,6 +65,8 @@ describe('ficha de Google Play y Wear OS para la beta cerrada (issue #161)', () 
     expect(shortDesc.length).toBeGreaterThan(0);
     expect(fullDesc.length).toBeLessThanOrEqual(4000);
     expect(fullDesc.length).toBeGreaterThan(500);
+    expect(fullDesc).toContain('4 a 12 semanas');
+    expect(fullDesc).toContain('Health Connect');
 
     // Verificación de política de metadatos (no usar palabras promocionales prohibidas en título)
     expect(title.toLowerCase()).not.toContain('gratis');
@@ -80,7 +82,7 @@ describe('ficha de Google Play y Wear OS para la beta cerrada (issue #161)', () 
     expect(section4Match).not.toBeNull();
     const s4 = section4Match![0];
 
-    const blocks = [...s4.matchAll(/```text\r?\n([\s\S]*?)\r?\n```/g)].map((m) => m[1]);
+    const blocks = [...s4.matchAll(/```text\r?\n([\s\S]*?)\r?\n```/g)].map((m) => m[1].replace(/\r\n/g, '\n'));
     expect(blocks.length).toBeGreaterThanOrEqual(3);
 
     const wearTitle = blocks[0];
@@ -112,16 +114,20 @@ describe('ficha de Google Play y Wear OS para la beta cerrada (issue #161)', () 
     expect(content).toContain('PhoneListenerService.kt');
   });
 
-  it('prohíbe expresamente anunciar Health Connect y mesociclos como disponibles', () => {
+  it('vincula cada función disponible a sus fuentes y excluye los cobros', () => {
     const content = fs.readFileSync(DOC_PATH, 'utf8');
-
-    expect(content).toContain('Funciones Pendientes Expresamente Excluidas');
-    expect(content).toContain('Health Connect');
-    expect(content).toContain('#163');
-    expect(content).toContain('Mesociclos');
-    expect(content).toContain('#137');
-    expect(content).toContain('No citar Health Connect');
-    expect(content).toContain('No anunciar planificador de mesociclos');
+    const [available, excluded] = content.split('### 5.1.')[1].split('### 5.2.');
+    for (const [feature, logic, ui] of [
+      ['Mesociclos / Programas de 4–12 semanas', 'shared/mesocycle.ts', 'Program.tsx'],
+      ['Exportación opcional a Health Connect', 'android/phone/src/main/java/com/workstation/app/HealthConnect.kt', 'HealthConnectSettings.tsx'],
+    ]) {
+      const row = available.split('\n').find((line) => line.startsWith('| **' + feature));
+      expect(row).toContain('(../' + logic + ')');
+      expect(row).toContain('(../app/src/components/' + ui + ')');
+    }
+    const exclusions = excluded.split('## 6.')[0];
+    expect(exclusions).toContain('No anunciar cobros, compras integradas ni suscripciones');
+    expect(exclusions).not.toMatch(/mesociclos|Health Connect/i);
   });
 
   it('identidad, contacto y URL de privacidad pendientes marcados [Adrián] y coherencia con ROADMAP.md', () => {
