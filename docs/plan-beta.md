@@ -122,20 +122,21 @@ Se seleccionarán probadores que cumplan las siguientes características:
 
 ## 4. Dispositivos, Versiones de Android y Wear OS
 
-WorkStation se compone de dos módulos nativos Android compilados con Gradle 8.13 y AGP 8.9.0 ([android/build.gradle.kts](../android/build.gradle.kts)): el contenedor móvil (`:phone`), que aloja la aplicación web PWA compilada mediante `WebViewAssetLoader`, y el cliente de reloj (`:wear`), desarrollado de forma 100 % nativa con Jetpack Compose for Wear OS.
+WorkStation se compone de dos módulos nativos Android compilados con [Gradle 9.8.2](../android/gradle/wrapper/gradle-wrapper.properties) y AGP 9.5.0 ([android/build.gradle.kts](../android/build.gradle.kts)): el contenedor móvil (`:phone`), que aloja la aplicación web PWA compilada mediante `WebViewAssetLoader`, y el cliente de reloj (`:wear`), desarrollado de forma 100 % nativa con Jetpack Compose for Wear OS.
 
 ### 4.1. Cobertura del Módulo Móvil (Smartphone Android)
 
 De acuerdo con la configuración de [android/phone/build.gradle.kts](../android/phone/build.gradle.kts):
 - `minSdk = 26` (Android 8.0 Oreo).
-- `targetSdk = 35` (Android 15).
+- `targetSdk = 36` (Android 16, #141 cerrada).
 - `compileSdk = 37`.
 
 La matriz de pruebas en smartphone debe cubrir:
 
 | Nivel de versión de Android | Versión de API | Justificación y áreas críticas de prueba | Dispositivos representativos |
 | :--- | :--- | :--- | :--- |
-| **Android 15 (Target SDK actual)** | API 35 | Hoy no basta para subir la app: Google Play exige API 36 a las apps móviles nuevas y actualizaciones desde el 31 de agosto de 2026 ([fuente oficial](https://support.google.com/googleplay/android-developer/answer/11926878?hl=es), consultada el 8 de noviembre de 2026); se corrige en #141. Verificación de diseño de borde a borde (*edge-to-edge*), gestión de privacidad y permisos de salud en segundo plano. | Google Pixel 8 / 9, Samsung Galaxy S24 |
+| **Android 16 (Target SDK actual)** | API 36 | Probar el registro y la exportación opcional a Health Connect. | Móvil compatible con Android 16 |
+| **Android 15** | API 35 | Verificación de diseño de borde a borde (*edge-to-edge*), gestión de privacidad y permisos de salud en segundo plano. | Google Pixel 8 / 9, Samsung Galaxy S24 |
 | **Android 14** | API 34 | Comprobación del ciclo de vida de `WorkoutService` como servicio en primer plano (*Foreground Service*) con tipo `health` / `specialUse`, permisos de alarmas exactas para el temporizador de descanso (`SCHEDULE_EXACT_ALARM`). | Pixel 7, Galaxy S23, Xiaomi 13 (HyperOS) |
 | **Android 12 – 13** | API 31 – 33 | Comprobación de permisos de notificación en tiempo de ejecución (`POST_NOTIFICATIONS`), integración de la API de Splash Screen nativa y temas oscuros/claros dinámicos. | Galaxy S21 / A53, OnePlus 10, Motorola Edge 30 |
 | **Android 10 – 11** | API 29 – 30 | Verificación del almacenamiento con ámbito (*Scoped Storage*) al importar o exportar ficheros de copia de seguridad JSON y CSV de Strong. | Pixel 3a / 4, Galaxy S10, Xiaomi Redmi Note 9 |
@@ -161,7 +162,7 @@ La matriz de pruebas en smartwatch debe cubrir:
 | :--- | :--- | :--- | :--- |
 | **Wear OS 5** | API 34 – 35 | Formato moderno de interfaz en Jetpack Compose, rendimiento con *Always-on Display* activo y consumo mínimo de batería durante sesiones de 90 minutos. | Google Pixel Watch 3, Samsung Galaxy Watch 7 / Ultra |
 | **Wear OS 4** | API 33 | Migración de datos, respuesta táctil de botones de incremento de peso/repeticiones y estabilidad del sensor de frecuencia cardíaca continuo. | Google Pixel Watch 1 y 2, Samsung Galaxy Watch 6 |
-| **Wear OS 3.0 / 3.5** | API 30 | Límite inferior de soporte. Comunicación con *Play Services Wearable* Data Layer y persistencia en base de datos local SQLite cuando el reloj está desconectado. | Samsung Galaxy Watch 4 y 5, Mobvoi TicWatch Pro 5 |
+| **Wear OS 3.0 / 3.5** | API 30 | Límite inferior de soporte. Comunicación con *Play Services Wearable* Data Layer y persistencia en `SharedPreferences` cuando el reloj está desconectado. | Samsung Galaxy Watch 4 y 5, Mobvoi TicWatch Pro 5 |
 
 #### Factores de forma del reloj
 - **Pantallas circulares**: Resolución de 384x384 px a 450x450 px, comprobando que ningún botón táctil quede recortado por los bordes redondeados.
@@ -200,6 +201,7 @@ flowchart TD
 ```
 
 ### Recorrido 1: Registro de Entrenamiento en Vivo (Workout Logger)
+- **[Health Connect](health-connect.md) (#163)**. En un móvil Android compatible, terminar un entreno con series completadas con la exportación desactivada y otro tras denegar el permiso de ejercicio. Ambos deben quedar solo en el historial de WorkStation si la nube está desactivada. Activar la exportación en Ajustes, conceder permiso y terminar otro entreno. Comprobar en Health Connect que solo aparece el último, una vez.
 - **Inicio de sesión**: Comenzar un entrenamiento en blanco o iniciar a partir de una rutina guardada.
 - **Selección de ejercicios**: Buscar por nombre en español e inglés, filtrar por grupo muscular y por patrón de movimiento biomecánico.
 - **Manipulación de series**:
@@ -213,18 +215,20 @@ flowchart TD
 
 ### Recorrido 2: Rutinas y Gestión de Datos
 - **Creación y edición**: Diseñar una rutina semanal con 3 a 5 ejercicios por día.
+- **Programas y mesociclos (#137)**. Convertir una carpeta de rutinas en un [programa](../app/src/components/Program.tsx) de 4 semanas. Repetir con 12 semanas. Comprobar la duración y la progresión de cargas al cambiar de semana según las [reglas del mesociclo](../shared/mesocycle.ts).
 - **Edición avanzada de rangos**: Asignar rangos de repeticiones específicos por serie (p. ej., 6–8 reps en serie pesada, 8–10 en series accesorias) y usar la opción de copiar rango al resto de series del ejercicio.
 - **Reorganización táctil**: Cambiar el orden de los ejercicios mediante arrastre o controles de desplazamiento.
 - **Exportación y compartición**: Generar enlace web compatible con v1 y exportar rutina en formato JSON para transferirla a otro usuario.
 - **Importación desde Strong**: Importar un archivo de exportación CSV real de la app Strong comprobando el mapeo correcto de ejercicios, series, cargas y fechas históricas sin pérdida de registros mediante [shared/strong.ts](../shared/strong.ts).
 
 ### Recorrido 3: Sincronización y Resiliencia Offline
+- **Consentimiento explícito de salud (v1.25.0)**. En el [registro](../app/src/components/Account.tsx) por correo y con Google, verificar que la casilla de medidas corporales y pulso empieza desmarcada. Con una cuenta existente sin consentimiento, comprobar que no se sincronizan datos ni se emite la clave del reloj hasta aceptar. Aceptar y volver a entrar para comprobar que no se repite la solicitud.
 - **Autenticación**: Acceder mediante cuenta de Google o credenciales de correo/contraseña.
 - **Prueba estricta de modo avión**:
   1. Activar el Modo Avión en el smartphone.
   2. Iniciar y completar un entrenamiento de al menos 40 minutos con notas y múltiples series.
   3. Cerrar la aplicación forzando su cierre desde la lista de aplicaciones recientes de Android.
-  4. Reabrir la aplicación aún sin internet: confirmar que la sesión completada sigue presente e íntegra en la base de datos local SQLite/PGlite.
+  4. Reabrir la aplicación aún sin internet: confirmar que la sesión completada sigue presente e íntegra en IndexedDB mediante [idb-keyval](../app/src/store.tsx), tanto en móvil como en web.
 - **Reconexión y sincronización**:
   1. Desactivar el Modo Avión y restablecer la conexión Wi-Fi o datos móviles.
   2. Comprobar que el servicio de sincronización ([shared/sync.ts](../shared/sync.ts)) traslada los datos al backend Supabase de forma inmediata y automática, sin emitir errores ni duplicar el entrenamiento.
@@ -258,7 +262,7 @@ flowchart TD
 - **Lectura de pulsaciones**: Comprobar que [HeartRateService.kt](../android/wear/src/main/java/com/workstation/app/HeartRateService.kt) lee las pulsaciones por minuto (BPM) del sensor óptico y las refleja en la interfaz.
 - **Modo autónomo por desconexión Bluetooth**:
   1. Apagar el Bluetooth del teléfono durante el entrenamiento (simulando dejar el teléfono en la taquilla o alejarse a otra zona del gimnasio).
-  2. Completar 2 series adicionales en el reloj: comprobar que la base de datos local del reloj ([Local.kt](../android/wear/src/main/java/com/workstation/app/Local.kt)) almacena las series de forma autónoma.
+  2. Completar 2 series adicionales en el reloj: comprobar que el almacenamiento del reloj en `SharedPreferences` ([Local.kt](../android/wear/src/main/java/com/workstation/app/Local.kt)) almacena las series de forma autónoma.
   3. Reactivar el Bluetooth: comprobar que el reloj transfiere el búfer acumulado al teléfono mediante [PhoneLink.kt](../android/wear/src/main/java/com/workstation/app/PhoneLink.kt) sin pérdida ni duplicidad.
 
 ---
@@ -302,7 +306,10 @@ stateDiagram-v2
 La beta cerrada solo podrá abrirse cuando se cumplan **todos** los requisitos siguientes:
 
 - [ ] **Verificación técnica integral**: `npm run check` pasa al 100 % en la rama principal (`articles` + `lint` + `typecheck` + `test:coverage` con cobertura superior al 90 % + `app:build` + `mcp:build:edge`).
-- [ ] **Nivel de API exigido por Google Play**: `android/phone` con `targetSdk` 36 (#141) y `android/wear` con 35 o superior.
+- [ ] **Nivel de API exigido por Google Play**: `android/phone` con `targetSdk` 36 (#141 cerrada) y `android/wear` con 35.
+- [ ] **Health Connect**. Validar la exportación opcional del recorrido 1 con y sin permiso, sin duplicados ni pérdida local.
+- [ ] **Programas**. Validar la duración y progresión de ambos mesociclos de 4 y 12 semanas del recorrido 2.
+- [ ] **Consentimiento de salud**. Validar el bloqueo previo y la persistencia de la aceptación en el recorrido 3 con cuentas nuevas y existentes.
 - [ ] **Empaquetado y firma de binarios**: Compilación sin errores de los paquetes de distribución Android App Bundle (`:phone:bundleRelease` y `:wear:bundleRelease`) firmados con la clave de lanzamiento compartida.
 - [ ] **Verificación *offline-first* en laboratorio**: Superada la prueba automatizada y manual de desconexión forzada de red durante un entrenamiento de 45 minutos sin pérdida de datos.
 - [ ] **Contenido editorial cargado**: Los 10 artículos científicos en Markdown validados en [content/articulos/](../content/articulos/) y el catálogo de ejercicios base accesible localmente.
@@ -340,10 +347,10 @@ Para asegurar un seguimiento transparente y ordenado de los fallos detectados po
 
 1. **Canal técnico principal (GitHub Issues)**:
    - Los probadores técnicos registrarán las incidencias en el repositorio público `adriarroyo08/WorkStation`.
-   - Se crea y asigna la etiqueta obligatoria **`beta-feedback`** a todas las incidencias provenientes de la beta cerrada (complementada con `necesita:pc` si requiere reproducción en hardware físico).
+   - Antes de abrir la beta, crear en GitHub y comprobar que el formulario asigna la etiqueta obligatoria **`beta-feedback`** a todas las incidencias provenientes de la beta cerrada (complementada con `necesita:pc` si requiere reproducción en hardware físico).
 2. **Canal de usuario no técnico**:
    - *Comentarios privados en Google Play*: Los probadores pueden enviar comentarios privados y capturas directamente desde la ficha de WorkStation en la app Google Play Store sin que se hagan públicos.
-   - *Buzón de correo electrónico de soporte beta*: Dirección de contacto designada por Adrián para centralizar consultas de probadores que no dispongan de cuenta en GitHub.
+   - *Buzón de correo electrónico de soporte beta*: Dirección de contacto pendiente de **[Adrián]** para centralizar consultas de probadores que no dispongan de cuenta en GitHub.
 
 ### 7.2. Matriz de Priorización de Incidencias
 
@@ -351,21 +358,23 @@ Toda incidencia reportada se clasificará conforme a la siguiente matriz de seve
 
 | Prioridad | Nivel de impacto | Ejemplos concretos en WorkStation | Tiempo de respuesta / Acción |
 | :--- | :--- | :--- | :--- |
-| **P0 (Bloqueante)** | **Pérdida de datos, fallo catastrófico de sincronización o bloqueo del entreno.** Impide la salida de la beta. | - Pérdida de series o notas tras salir de la app.<br>- Cierre inesperado al pulsar "Terminar entreno".<br>- Corrupción de la base de datos local SQLite/PGlite.<br>- Bloqueo completo (*deadlock*) del hilo principal. | Corrección inmediata en $< 24$ horas. Generación de versión correctora urgente (*hotfix*). |
+| **P0 (Bloqueante)** | **Pérdida de datos, fallo catastrófico de sincronización o bloqueo del entreno.** Impide la salida de la beta. | - Pérdida de series o notas tras salir de la app.<br>- Cierre inesperado al pulsar "Terminar entreno".<br>- Corrupción de IndexedDB o de las preferencias del reloj.<br>- Bloqueo completo (*deadlock*) del hilo principal. | Corrección inmediata en $< 24$ horas. Generación de versión correctora urgente (*hotfix*). |
 | **P1 (Alta)** | **Fallo funcional grave con alternativa o desincronización.** Afecta a un flujo principal sin pérdida destructiva. | - Las series registradas en el reloj no se reflejan en el móvil al reconectar Bluetooth.<br>- El temporizador de descanso no suena con pantalla bloqueada.<br>- Error 500 al sincronizar con Supabase que requiere reintento manual.<br>- Clave de API MCP rechazada indebidamente por límite de tasa erróneo. | Corrección en $< 48$ horas antes de la siguiente versión de la beta. |
 | **P2 (Media)** | **Defecto visual, de rendimiento o de accesibilidad.** No bloquea el entrenamiento. | - Desalineación de textos en pantallas con fuente grande.<br>- Contraste insuficiente en modo oscuro en la vista de noticias.<br>- Lentitud apreciable ($> 1$ s) al filtrar la biblioteca de artículos.<br>- Botón táctil del reloj con área de pulsación incómoda. | Planificado para la siguiente tanda semanal de refinamiento. |
 | **P3 (Baja)** | **Sugerencia estética o petición menor.** | - Petición de un ejercicio adicional en el catálogo.<br>- Ajuste cosmético de espaciado o redacción de texto de ayuda.<br>- Sugerencia de ordenación en el selector de rutinas. | Evaluado para la hoja de ruta posterior al lanzamiento público. |
 
 ### 7.3. Plantilla de Informe de Fallo (Bug Report Template)
 
-Los probadores deberán utilizar la siguiente plantilla al abrir una incidencia con la etiqueta `beta-feedback`:
+Los probadores deberán utilizar el [formulario de la beta](../.github/ISSUE_TEMPLATE/beta-feedback.yml) al abrir una incidencia con la etiqueta `beta-feedback`:
 
 ```markdown
 ### [BETA] Resumen conciso del problema
 
 **Componente afectado:** 
 - [ ] Registro de entreno en vivo
-- [ ] Rutinas y editor
+- [ ] Rutinas, editor y mesociclos
+- [ ] Health Connect
+- [ ] Consentimiento de salud
 - [ ] Sincronización y modo offline
 - [ ] Reloj Wear OS
 - [ ] Módulo Coach
@@ -398,7 +407,7 @@ Los probadores deberán utilizar la siguiente plantilla al abrir una incidencia 
 - [ ] Sin pérdida de datos (solo problema visual o de interfaz)
 
 **Capturas de pantalla o registros (*logs*):**
-(Adjuntar captura, vídeo breve o traza de error si está disponible.)
+(Adjuntar captura, vídeo breve o traza de error si está disponible, sin datos personales, datos de salud ni claves.)
 ```
 
 ---

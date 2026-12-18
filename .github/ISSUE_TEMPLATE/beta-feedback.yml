@@ -1,0 +1,92 @@
+name: Fallo de la beta
+description: Comunica un problema de la beta cerrada de WorkStation.
+title: '[BETA] '
+labels:
+- beta-feedback
+body:
+- type: markdown
+  attributes:
+    value: Usa datos ficticios. Elimina datos personales, datos de salud y claves de cualquier captura o registro.
+- type: dropdown
+  id: componente
+  attributes:
+    label: Componente afectado
+    options:
+    - Entreno en vivo
+    - Rutinas, editor y mesociclos
+    - Health Connect
+    - Consentimiento de salud
+    - Sincronización y modo offline
+    - Reloj Wear OS
+    - Coach
+    - Servidor MCP y claves API
+    - Artículos y noticias científicas
+    - Otro
+  validations:
+    required: true
+- type: input
+  id: dispositivo
+  attributes:
+    label: Modelo del dispositivo, versión de Android y capa del fabricante
+  validations:
+    required: true
+- type: input
+  id: reloj
+  attributes:
+    label: Modelo del reloj y versión de Wear OS, si aplica
+  validations:
+    required: false
+- type: input
+  id: version
+  attributes:
+    label: Versión de WorkStation y código de versión
+  validations:
+    required: true
+- type: dropdown
+  id: red
+  attributes:
+    label: Conectividad durante el fallo
+    options:
+    - Wi-Fi
+    - Datos móviles
+    - Modo avión o sin conexión
+    - Bluetooth
+    - Otra
+    multiple: true
+  validations:
+    required: true
+- type: textarea
+  id: pasos
+  attributes:
+    label: Pasos para reproducir el fallo
+  validations:
+    required: true
+- type: textarea
+  id: observado
+  attributes:
+    label: Qué ocurrió
+  validations:
+    required: true
+- type: textarea
+  id: esperado
+  attributes:
+    label: Qué esperabas que ocurriera
+  validations:
+    required: true
+- type: dropdown
+  id: impacto
+  attributes:
+    label: Impacto en los datos
+    options:
+    - Pérdida de entrenamientos o series
+    - Sin sincronizar pero visibles localmente
+    - Sin pérdida de datos
+    - No se ha podido determinar
+  validations:
+    required: true
+- type: textarea
+  id: adjuntos
+  attributes:
+    label: Capturas o registros anonimizados
+  validations:
+    required: false
