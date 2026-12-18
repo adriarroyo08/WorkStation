@@ -89,6 +89,8 @@ Registra tus entrenamientos de fuerza, series y pulso en el móvil y en Wear OS.
 ```text
 WorkStation es tu diario y planificador de entrenamiento de fuerza y gimnasio, diseñado bajo una filosofía de soberanía total de datos, funcionamiento sin conexión (offline-first) y rigor científico.
 
+Sin muros de pago, sin publicidad molesta y sin rastreadores comerciales: registra tus rutinas, controla tus series y descansos, y consulta tu progreso en Android y Wear OS.
+
 Organiza tus rutinas en programas de 4 a 12 semanas (mesociclos). En móviles Android compatibles puedes activar la exportación a Health Connect. Con tu permiso se escriben los entrenamientos que terminas en el móvil, sin leer datos de Health Connect.
 
 REGISTRO DE ENTRENAMIENTO COMPLETO EN EL MÓVIL
@@ -125,15 +127,15 @@ SOBERANÍA Y PRIVACIDAD DE DATOS
 • Registra tus series sin conexión y consulta el historial local.
 • Fotografías privadas: tus fotos de evolución física se guardan de forma estrictamente local y jamás se transmiten a la red.
 • Copias de seguridad y migración: importa fácilmente tu historial desde copias CSV de Strong y exporta todos tus datos en JSON abierto cuando lo desees.
-• Activa la sincronización opcional entre dispositivos con tu cuenta.
+• Si activas la sincronización con tu cuenta, los cambios pendientes se envían al recuperar la conexión.
 • Conexión para asistentes de IA: servidor compatible con el protocolo abierto MCP (Model Context Protocol) mediante claves de API seguras revocables.
 
 WorkStation es un software deportivo en fase beta cerrada. No incluye funciones de diagnóstico ni prescripción médica.
 ```
 
 - **Límite oficial de Google Play:** Máximo 4000 caracteres.
-- **Recuento de caracteres:** **3688 caracteres** (incluyendo espacios).
-- **Margen de seguridad:** 312 caracteres libres disponibles.
+- **Recuento de caracteres:** **3898 caracteres** (incluyendo espacios).
+- **Margen de seguridad:** 102 caracteres libres disponibles.
 - **Estado de validación:** Cumple la normativa vigente.
 
 ---
@@ -191,11 +193,13 @@ DOS MODOS DE USO FLEXIBLES:
 
 PRIVACIDAD Y RENDIMIENTO
 • Almacenamiento local seguro en el reloj.
+• Sin publicidad, sin suscripciones obligatorias.
+• Para ahorrar batería, el reloj solo mide el pulso durante el entrenamiento.
 ```
 
 - **Límite oficial de Google Play:** Máximo 4000 caracteres.
-- **Recuento de caracteres:** **2221 caracteres** (incluyendo espacios).
-- **Margen de seguridad:** 1779 caracteres libres disponibles.
+- **Recuento de caracteres:** **2349 caracteres** (incluyendo espacios).
+- **Margen de seguridad:** 1651 caracteres libres disponibles.
 - **Estado de validación:** Cumple la normativa vigente.
 
 ---
