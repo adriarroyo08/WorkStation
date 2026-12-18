@@ -8,6 +8,7 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 ### Añadido
 
 - En un entrenamiento sin ninguna serie hecha, «Descartar entrenamiento» se separa de «Añadir ejercicio» (filete y más margen) y este queda como única acción destacada; con la primera serie vuelve a la disposición normal. Se mantiene la confirmación (#237).
+- Aviso en Ajustes → Acerca de: Workstation es una herramienta deportiva, no un dispositivo médico (#243).
 - Wear OS: el texto sobre el naranja pasa de blanco (3,2:1) a negro (6,4:1), por encima del 4,5:1 de AA, y en las listas de ejercicios la variante (barra, mancuernas…) va en su propia línea y ya no se corta (#235).
 - Explicación breve en castellano de las siglas y anglicismos de los programas (`full body`, `5×5`, `PPL`, `Arnold split`) en la bienvenida inicial y en Explorar programas, sin renombrar carpetas ni rutinas guardadas (#238).
 - Reintento de la carga del catálogo de ejercicios sin recargar la app (#236).
@@ -22,6 +23,9 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ### Corregido
 
+- Reloj: el móvil solo confirma un entrenamiento cuando está guardado en disco; si falla el guardado o no se puede leer, no se borra y se vuelve a entregar al abrir la app (#257).
+- Aviso si falla el guardado local, con indicaciones para exportar una copia JSON sin cerrar la sesión (#245).
+- La importación de CSV de Hevy (Ajustes y bienvenida de Entrenar) captura errores, exige `exercise_title` y avisa si el fichero está vacío, carece de las cabeceras esperadas o no contiene entrenamientos válidos sin sustituir datos existentes (#246).
 - Sincronización: conserva los cambios pendientes al arrancar y procesa en orden las solicitudes simultáneas (#217).
 - Coach IA: aborta la petición al salir de la pantalla, aplica timeout con error legible ante respuestas no JSON y valida las rutinas/programas antes de mostrar el botón de guardar (#219).
 - Reloj Wear OS: un `end` o `restEnd` con `null` en el JSON ya no se lee como 0 (fin de descanso en 1970), y la lógica del reloj tiene pruebas unitarias JVM (#221).

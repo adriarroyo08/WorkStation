@@ -16,6 +16,7 @@ import { haptic, Sheet, useLongPress, useScrollTop, WeekStrip } from './ui';
 import { fmtMass, fmtWeight } from '../../../shared/units';
 import { shareRoutineLink } from './SharedRoutine';
 import { native } from '../native';
+import { importHevyCsvFile } from '../files';
 import ProgramSheet from './Program';
 import './Train.css';
 
@@ -262,23 +263,7 @@ function Home({ onNewRoutine, onEdit, onExplore, onNews }: { onNews: () => void;
             </span>
             <ChevronRight size={16} className="muted" aria-hidden="true" />
           </button>
-          <button
-            className="line"
-            onClick={() => {
-              const input = document.createElement('input');
-              input.type = 'file';
-              input.accept = '.csv,text/csv';
-              input.onchange = () =>
-                input.files?.[0]?.text().then(async (t) => {
-                  const { hevySummary, importHevyCsv } = await import('../../../shared/hevy');
-                  const d = structuredClone(data);
-                  const r = importHevyCsv(d, t);
-                  store.replace(d);
-                  ask.notice(hevySummary(r));
-                });
-              input.click();
-            }}
-          >
+          <button className="line" onClick={() => importHevyCsvFile(data, store.replace)}>
             <Download size={18} className="tile-ico" aria-hidden="true" />
             <span className="grow left">
               <b>Importar mi historial de Hevy</b> <small className="muted">Hevy → Perfil → Ajustes → Exportar entrenamientos (CSV)</small>

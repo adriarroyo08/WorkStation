@@ -11,6 +11,9 @@ export const CHANGELOG: Release[] = [
     date: '2026-11-12',
     items: [
       'En un entrenamiento recién empezado, Descartar queda separado de Añadir ejercicio hasta que anotes la primera serie.',
+      'Un entreno hecho en el reloj ya no se pierde si el móvil no consigue guardarlo o leerlo: el reloj conserva su copia hasta que queda guardado.',
+      'En Ajustes → Acerca de se indica que Workstation es una herramienta deportiva, no un dispositivo médico.',
+      'Al importar un CSV de Hevy, la app avisa si el fichero está vacío, no es válido o no contiene entrenamientos válidos.',
       'En el reloj, el texto sobre el naranja se lee mejor y, en las listas de ejercicios, la variante (barra, mancuernas…) se ve siempre en su propia línea.',
       'En Historial y Entrenar es más fácil tocar Lista, Calendario, Carpeta y Añadir ejercicio.',
       'La sincronización conserva tus cambios pendientes al abrir la app y procesa en orden las solicitudes simultáneas.',
@@ -21,6 +24,7 @@ export const CHANGELOG: Release[] = [
       'Si falla una consulta del Coach IA, puedes reintentar la pregunta sin duplicarla en la conversación.',
       'El Coach IA cancela la consulta si sales de la pantalla, corta peticiones colgadas y solo ofrece guardar rutinas válidas.',
       'Si falla el almacenamiento al arrancar, puedes recargar la app o intentar descargar una copia de tus datos.',
+      'Si no podemos guardar tus cambios en el dispositivo, te avisamos para que exportes una copia JSON desde Ajustes.',
     ],
   },
   {

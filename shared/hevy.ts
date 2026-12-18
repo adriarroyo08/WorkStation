@@ -174,15 +174,16 @@ function relinkHevyExercises(data: WorkstationData) {
   data.exercises = data.exercises.filter((e) => !to.has(e.id));
 }
 
-export function parseCsv(text: string, separator = ',', strict = false): Record<string, string>[] {
+function parseCsvWithHeader(text: string, separator = ',', strict = false): { header?: string[]; rows: Record<string, string>[] } {
+  const clean = text.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
   let q = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
+  for (let i = 0; i < clean.length; i++) {
+    const c = clean[i];
     if (q) {
-      if (c === '"' && text[i + 1] === '"') {
+      if (c === '"' && clean[i + 1] === '"') {
         cell += '"';
         i++;
       } else if (c === '"') q = false;
@@ -192,7 +193,7 @@ export function parseCsv(text: string, separator = ',', strict = false): Record<
       row.push(cell);
       cell = '';
     } else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++;
+      if (c === '\r' && clean[i + 1] === '\n') i++;
       row.push(cell);
       rows.push(row);
       row = [];
@@ -205,10 +206,14 @@ export function parseCsv(text: string, separator = ',', strict = false): Record<
     rows.push(row);
   }
   const [header, ...body] = rows.filter((r) => r.some((x) => x.trim()));
-  if (!header) return [];
-  if (strict && (new Set(header.map((h) => h.trim())).size !== header.length || body.some((r) => r.length !== header.length)))
-    throw new Error('CSV inválido: cabeceras duplicadas o número de columnas incoherente.');
-  return body.map((r) => Object.fromEntries(header.map((h, i) => [h.trim(), r[i] ?? ''])));
+  if (!header) return { rows: [] };
+  const trimmed = header.map((h) => h.trim());
+  if (strict && (new Set(trimmed).size !== header.length || body.some((r) => r.length !== header.length))) throw new Error('CSV inválido: cabeceras duplicadas o número de columnas incoherente.');
+  return { header: trimmed, rows: body.map((r) => Object.fromEntries(trimmed.map((h, i) => [h, r[i] ?? '']))) };
+}
+
+export function parseCsv(text: string, separator = ',', strict = false): Record<string, string>[] {
+  return parseCsvWithHeader(text, separator, strict).rows;
 }
 
 // Hevy exporta fechas como "17 Oct 2026, 18:30" (o con el mes en español: "17 oct 2026, 18:30").
@@ -259,7 +264,10 @@ export interface HevyImport {
 }
 
 export function importHevyCsv(data: WorkstationData, csv: string): HevyImport {
-  const rows = parseCsv(csv);
+  const { header, rows } = parseCsvWithHeader(csv);
+  if (!header) throw new Error('El CSV de Hevy está vacío.');
+  const missing = ['title', 'start_time', 'exercise_title'].filter((h) => !header.includes(h));
+  if (missing.length) throw new Error(`El CSV no tiene las cabeceras esperadas de Hevy (${missing.join(', ')}).`);
   const byKey = new Map<string, Workout>();
   for (const r of rows) {
     const key = `${r.title}|${r.start_time}`;
@@ -277,7 +285,9 @@ export function importHevyCsv(data: WorkstationData, csv: string): HevyImport {
       };
       byKey.set(key, w);
     }
-    const exId = hevyExercise(data, r.exercise_title).id;
+    const exerciseTitle = (r.exercise_title ?? '').trim();
+    if (!exerciseTitle) continue;
+    const exId = hevyExercise(data, exerciseTitle).id;
     let ex: WorkoutExercise | undefined = w.exercises[w.exercises.length - 1];
     if (!ex || ex.exerciseId !== exId) {
       ex = { exerciseId: exId, notes: r.exercise_notes || undefined, sets: [] };
@@ -337,12 +347,17 @@ export function convertHevyApiWorkouts(data: WorkstationData, list: HevyApiWorko
   return importWorkouts(data, workouts);
 }
 
-export const hevySummary = (r: HevyImport) => `Importados ${r.workouts} entrenamientos desde Hevy` + (r.routines ? ` y ${r.routines} rutinas (carpeta «Hevy»).` : '.');
+export const hevySummary = (r: HevyImport) =>
+  r.workouts === 0
+    ? 'No se encontraron entrenamientos válidos para importar desde Hevy.'
+    : `Importados ${r.workouts} entrenamientos desde Hevy` + (r.routines ? ` y ${r.routines} rutinas (carpeta «Hevy»).` : '.');
 
 function importWorkouts(data: WorkstationData, ws: Workout[]): HevyImport {
+  const valid = ws.filter((w) => w.exercises.length > 0);
+  if (!valid.length) return { workouts: 0, routines: 0 };
   relinkHevyExercises(data);
-  upsertWorkouts(data, ws);
-  return { workouts: ws.length, routines: addHevyRoutines(data, ws) };
+  upsertWorkouts(data, valid);
+  return { workouts: valid.length, routines: addHevyRoutines(data, valid) };
 }
 
 // Las exportaciones de Hevy no traen las rutinas, pero cada entreno lleva su nombre: se reconstruye cada rutina

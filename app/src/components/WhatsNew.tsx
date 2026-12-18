@@ -27,9 +27,9 @@ const markSeen = () => {
 /** Banda "Nueva versión disponible". Durante un entreno avisa de que se conserva. */
 export function UpdateBanner() {
   const need = useNeedRefresh();
-  const { active } = useStore();
+  const { active, writeFailed } = useStore();
   const [later, setLater] = useState(false);
-  if (!need || later) return null;
+  if (!need || later || writeFailed) return null;
   return (
     <div className="update-banner" role="status">
       <RefreshCw size={18} aria-hidden />
