@@ -127,7 +127,8 @@ Cómo funciona:
 ### Conseguir las APKs
 El workflow `.github/workflows/android.yml` compila `workstation-phone.apk` y `workstation-wear.apk` en cada push a `main`:
 - **Actions → último run → Artifacts → workstation-apks**.
-- Si creas un tag `v0.3.0`, también se publican en **Releases**.
+- Basta con subir la versión `X.Y.Z` de `app/package.json` y fusionar en `main`. Tras compilar, Android crea la etiqueta `vX.Y.Z` sobre el commit del push y publica en **Releases** las notas generadas por GitHub y ambos APK. Si la versión sigue igual o la etiqueta ya existe, omite la publicación automática.
+- Los pushes manuales de etiquetas `v*` siguen publicando los APK en la release de esa etiqueta.
 
 Las dos APKs se firman con la misma clave, que es lo que permite que el reloj y el móvil se hablen. **La clave no está en el repo** (es público): guárdala como secrets del repositorio en *Settings → Secrets and variables → Actions*:
 - `WS_KEYSTORE_B64`: el `.jks` en base64 (`base64 -w0 workstation.jks`).
