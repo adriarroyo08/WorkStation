@@ -27,7 +27,8 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: `npm --prefix app run build -- --outDir ${sharedProjectDir} && npm --prefix app run preview -- --outDir ${sharedProjectDir} --port ${sharedProjectPort} --strictPort`,
+      // Vite bloquea dos previews del mismo proyecto aunque sirvan builds y puertos distintos.
+      command: `npm --prefix app run build -- --outDir ${sharedProjectDir} && npm --prefix app run preview -- --bypass-lock --outDir ${sharedProjectDir} --port ${sharedProjectPort} --strictPort`,
       url: `http://localhost:${sharedProjectPort}`,
       reuseExistingServer: !process.env.CI,
       timeout: 240_000,

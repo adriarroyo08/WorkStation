@@ -1,5 +1,212 @@
 import { SAMPLE, expect, seed, tab, test, skipTour, acceptDialogs } from './fixtures';
 import { CHANGELOG } from '../shared/changelog';
+import { startStopwatch } from '../shared/stopwatch';
+import type { Workout } from '../shared/types';
+import type { Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+function storedActive(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<Workout | null | undefined>((resolve, reject) => {
+        const open = indexedDB.open('keyval-store');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('keyval');
+          const read = tx.objectStore('keyval').get('active');
+          tx.oncomplete = () => {
+            db.close();
+            resolve(read.result);
+          };
+          tx.onerror = () => {
+            db.close();
+            reject(tx.error);
+          };
+        };
+      }),
+  );
+}
+
+function failWrites(target: string) {
+  const put = IDBObjectStore.prototype.put;
+  window.addEventListener(
+    'restore-put',
+    () => {
+      IDBObjectStore.prototype.put = put;
+    },
+    { once: true },
+  );
+  IDBObjectStore.prototype.put = function (value, key) {
+    const request = put.call(this, value, key);
+    if (key === target) this.transaction.abort();
+    return request;
+  };
+}
+
+async function finishWithoutStorage(page: Page) {
+  await seed(page, SAMPLE);
+  await page.locator('.today').getByRole('button', { name: 'Empezar' }).click();
+  await page.getByRole('button', { name: 'Completar serie' }).first().click();
+  await expect.poll(async () => (await storedActive(page))?.exercises[0].sets[0].done).toBe(true);
+  const active = (await storedActive(page))!;
+  await page.evaluate(failWrites, 'data');
+  await acceptDialogs(page);
+  await page.getByRole('button', { name: 'Terminar', exact: true }).click();
+  await expect(page.getByText('¡Buen trabajo!')).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'JSON' })).toBeVisible();
+  return active;
+}
+
+test('recupera la sesión al recargar si falla data al terminar', async ({ page, errors }) => {
+  void errors;
+  const active = await finishWithoutStorage(page);
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Nombre del entrenamiento' })).toHaveValue(active.name);
+  await expect(page.getByRole('button', { name: 'Completar serie' }).first()).toHaveAttribute('aria-pressed', 'true');
+  expect((await storedActive(page))?.id).toBe(active.id);
+});
+
+test('exporta el entrenamiento terminado desde memoria si falla data', async ({ page, errors }) => {
+  void errors;
+  const active = await finishWithoutStorage(page);
+  await tab(page, 'Perfil').click();
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar backup (JSON)' }).click();
+  const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  expect(backup.workouts.filter((w: Workout) => w.id === active.id)).toMatchObject([{ endedAt: expect.any(String) }]);
+  await page.evaluate(() => window.dispatchEvent(new Event('restore-put')));
+  await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
+  await expect.poll(() => storedActive(page)).toBeNull();
+  await expect(page.getByRole('alert').filter({ hasText: 'JSON' })).toHaveCount(0);
+});
+
+test('abre con aviso si falla la escritura inicial de data', async ({ page, errors }) => {
+  void errors;
+  await seed(page, SAMPLE);
+  await page.addInitScript(failWrites, 'data');
+  await page.reload();
+  await expect(page.getByRole('alert').filter({ hasText: 'JSON' })).toBeVisible();
+  await expect(page.locator('.today')).toBeVisible();
+});
+
+test('avisa al fallar ai y permite reintentar sin perder el modelo', async ({ page, errors }) => {
+  void errors;
+  await seed(page, SAMPLE);
+  await tab(page, 'Perfil').click();
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.evaluate(failWrites, 'ai');
+  const model = page.getByLabel('Modelo', { exact: true });
+  await model.fill('modelo-local');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  const warning = page.getByRole('alert').filter({ hasText: 'JSON' });
+  await expect(warning).toBeVisible();
+  await expect(model).toHaveValue('modelo-local');
+  await page.evaluate(() => window.dispatchEvent(new Event('restore-put')));
+  await warning.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(warning).toHaveCount(0);
+  await page.reload();
+  await tab(page, 'Perfil').click();
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await expect(model).toHaveValue('modelo-local');
+});
+
+test('avisa si falla el guardado de una serie y conserva el entrenamiento hasta poder guardarlo', async ({ page, errors }) => {
+  void errors;
+  await seed(page, SAMPLE);
+  await page.locator('.today').getByRole('button', { name: 'Empezar' }).click();
+  const name = page.getByRole('textbox', { name: 'Nombre del entrenamiento' });
+  await expect(name).toBeVisible();
+  await page.evaluate(failWrites, 'active');
+  const completed = page.getByRole('button', { name: 'Completar serie' }).first();
+  await completed.click();
+  const warning = page.getByRole('alert').filter({ hasText: /guardar en este dispositivo.*JSON.*Ajustes/i });
+  await expect(warning).toBeVisible();
+  await name.fill('En memoria');
+  await expect(name).toHaveValue('En memoria');
+  await expect(completed).toHaveAttribute('aria-pressed', 'true');
+  await expect(warning).toHaveCount(1);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(page.getByRole('button', { name: 'Terminar', exact: true })).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Opciones' }).first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await warning.getByRole('button', { name: 'Reintentar' }).click({ trial: true });
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('restore-put'));
+  });
+  await name.fill('Recuperado');
+  await expect(warning).toHaveCount(0);
+  await expect.poll(async () => (await storedActive(page))?.exercises[0].sets[0].done).toBe(true);
+});
+
+for (const action of ['descartar', 'terminar'] as const) {
+  test(`recupera un entrenamiento estándar al recargar y limpia los temporizadores al ${action}`, async ({ page, errors }) => {
+    void errors;
+    await seed(page, SAMPLE);
+    await page.locator('.today').getByRole('button', { name: 'Empezar' }).click();
+    const completed = page.getByRole('button', { name: 'Completar serie' }).first();
+    await completed.click();
+    await expect(completed).toHaveAttribute('aria-pressed', 'true');
+    const restTimer = page.getByRole('timer', { name: 'Descanso' });
+    await expect(restTimer).toBeVisible();
+    const restBefore = await page.evaluate(() => localStorage.getItem('rest'));
+    expect(JSON.parse(restBefore!).end).toBeGreaterThan(Date.now());
+    await expect.poll(async () => (await storedActive(page))?.exercises[0].sets[0].done).toBe(true);
+    const active = (await storedActive(page))!;
+    const stopwatch = startStopwatch({ workoutId: active.id, exerciseId: active.exercises[1].exerciseId, ei: 1, si: 0 }, Date.now());
+    // Simula un cronómetro persistido en la siguiente serie sin cambiar la rutina estándar.
+    await page.evaluate((sw) => localStorage.setItem('set-stopwatch', JSON.stringify(sw)), { ...stopwatch, startedAt: null });
+
+    await page.reload();
+    await expect(page.getByRole('textbox', { name: 'Nombre del entrenamiento' })).toHaveValue(active.name);
+    await expect(completed).toHaveAttribute('aria-pressed', 'true');
+    await expect(restTimer).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('rest'))).toBe(restBefore);
+    expect(await page.evaluate(() => localStorage.getItem('set-stopwatch'))).not.toBeNull();
+
+    await acceptDialogs(page);
+    if (action === 'terminar') {
+      await page.getByRole('button', { name: 'Terminar', exact: true }).click();
+      await expect(page.getByText('¡Buen trabajo!')).toBeVisible();
+    } else {
+      await page.getByRole('button', { name: 'Descartar entrenamiento' }).click();
+      await expect(page.locator('.today')).toBeVisible();
+    }
+    await expect.poll(() => storedActive(page)).toBeNull();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rest')!))).toEqual({ end: null, total: 0 });
+    expect(await page.evaluate(() => localStorage.getItem('set-stopwatch'))).toBeNull();
+    await page.reload();
+    await expect(page.locator('.today')).toBeVisible();
+    await expect(restTimer).toHaveCount(0);
+  });
+}
+
+test('si IndexedDB falla, se puede intentar el rescate y recargar', async ({ page, errors }) => {
+  void errors;
+  await page.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new DOMException('IndexedDB no disponible', 'SecurityError');
+    };
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Algo ha fallado' })).toBeVisible();
+  await page.getByRole('button', { name: 'Descargar mis datos (JSON)' }).click();
+  await expect(page.getByRole('alert')).toContainText('No se pudo descargar la copia');
+  await expect(page.getByRole('button', { name: 'Recargar' })).toBeEnabled();
+});
+
+test('el rescate descarga los datos originales si falla la normalización', async ({ page, errors }) => {
+  void errors;
+  const data = { ...SAMPLE, version: 2 };
+  await seed(page, data);
+  await expect(page.getByRole('heading', { name: 'Algo ha fallado' })).toBeVisible();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar mis datos (JSON)' }).click();
+  const download = await downloading;
+  expect(JSON.parse(await readFile(await download.path(), 'utf8'))).toEqual(data);
+});
 
 test.describe('tour de bienvenida', () => {
   test.use({ onboarded: false });
@@ -225,6 +432,8 @@ test('mantener pulsada una rutina abre su menú', async ({ page, errors }) => {
   void errors;
   await seed(page, SAMPLE);
   const row = page.locator('.routine', { hasText: 'Torso A' }).locator('b').first();
+  // Mantén la pulsación fuera de la barra fija inferior, sea cual sea la altura de la cabecera.
+  await row.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const box = (await row.boundingBox())!;
   await page.mouse.move(box.x + 5, box.y + 5);
   await page.mouse.down();

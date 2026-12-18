@@ -43,10 +43,12 @@ export default function ExercisesTab({ openId, onOpened, onClose }: { openId?: s
   const [sel, setSel] = useState<string | null>(openId ?? null);
   const [catalog, setCatalog] = useState(false);
   const [articles, setArticles] = useState(false);
-  const [items, setItems] = useState<CatalogItem[]>([]);
-  useEffect(() => {
-    loadCatalog().then(setItems, () => {}); // sin red: solo la biblioteca
-  }, []);
+  const [items, setItems] = useState<CatalogItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  function requestCatalog() {
+    loadCatalog().then(setItems, () => setFailed(true));
+  }
+  useEffect(requestCatalog, []);
   const [creating, setCreating] = useState(false);
   useEffect(() => {
     if (!openId) return;
@@ -56,7 +58,7 @@ export default function ExercisesTab({ openId, onOpened, onClose }: { openId?: s
   const prs = new Map(personalRecords(data).map((p) => [p.exerciseId, p]));
   const sorted = useMemo(
     // Una sola lista: los que tienen récord primero y después todos (biblioteca y catálogo) por orden alfabético.
-    () => [...data.exercises, ...catalogExtras(data.exercises, items).map(catalogToExercise)].sort((a, b) => Number(prs.has(b.id)) - Number(prs.has(a.id)) || a.name.localeCompare(b.name, 'es')),
+    () => [...data.exercises, ...catalogExtras(data.exercises, items ?? []).map(catalogToExercise)].sort((a, b) => Number(prs.has(b.id)) - Number(prs.has(a.id)) || a.name.localeCompare(b.name, 'es')),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, items],
   );
@@ -71,7 +73,31 @@ export default function ExercisesTab({ openId, onOpened, onClose }: { openId?: s
 
   if (articles) return <Articles onBack={() => setArticles(false)} />;
   if (sel) return <ExerciseDetail id={sel} onBack={() => (onClose ? onClose() : setSel(null))} />;
-  if (catalog) return <CatalogBrowser onBack={() => setCatalog(false)} onOpen={(id) => (setCatalog(false), setSel(id))} />;
+  if (catalog && !items) {
+    return (
+      <section>
+        <Back onClick={() => setCatalog(false)} />
+        <h1>Catálogo</h1>
+        {failed ? (
+          <>
+            <p role="alert">No se pudo cargar el catálogo. Sin conexión puedes volver a tu biblioteca y usar los ejercicios guardados en este dispositivo.</p>
+            <button
+              className="primary full"
+              onClick={() => {
+                setFailed(false);
+                requestCatalog();
+              }}
+            >
+              Reintentar
+            </button>
+          </>
+        ) : (
+          <p role="status" className="muted">Cargando…</p>
+        )}
+      </section>
+    );
+  }
+  if (catalog && items) return <CatalogBrowser items={items} onBack={() => setCatalog(false)} onOpen={(id) => (setCatalog(false), setSel(id))} />;
 
   return (
     <section>
@@ -139,16 +165,11 @@ export default function ExercisesTab({ openId, onOpened, onClose }: { openId?: s
   );
 }
 
-function CatalogBrowser({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {
+function CatalogBrowser({ items, onBack, onOpen }: { items: CatalogItem[]; onBack: () => void; onOpen: (id: string) => void }) {
   const { data, update } = useStore();
-  const [items, setItems] = useState<CatalogItem[] | null>(null);
-  const [err, setErr] = useState('');
   const [preview, setPreview] = useState<CatalogItem | null>(null);
-  useEffect(() => {
-    loadCatalog().then(setItems, (e) => setErr(String(e)));
-  }, []);
   const asExercise = catalogToExercise;
-  const { list, filters } = useExerciseFilter((items ?? []).map(asExercise));
+  const { list, filters } = useExerciseFilter(items.map(asExercise));
   const have = new Set(data.exercises.map((e) => e.id));
   const libraryByMedia = new Map(data.exercises.filter((e) => e.media).map((e) => [e.media!, e.id]));
 
@@ -166,8 +187,6 @@ function CatalogBrowser({ onBack, onOpen }: { onBack: () => void; onOpen: (id: s
       <p className="muted small">
         Catálogos libres free-exercise-db (dominio público) y wger (CC BY-SA 4.0, wger.de). Algunas instrucciones siguen en inglés: tradúcelas con el Coach IA desde la ficha.
       </p>
-      {err && <p className="error">No se pudo cargar el catálogo: {err}</p>}
-      {!items && !err && <p className="muted">Cargando…</p>}
       {filters}
       <p className="muted small">{list.length} resultados</p>
       <div className="list">
@@ -175,7 +194,7 @@ function CatalogBrowser({ onBack, onOpen }: { onBack: () => void; onOpen: (id: s
           <ExerciseRow
             key={e.id}
             e={e}
-            onClick={() => setPreview(items!.find((c) => c.id === e.media)!)}
+            onClick={() => setPreview(items.find((c) => c.id === e.media)!)}
             right={
               libraryByMedia.has(e.media!) || have.has(e.id) ? (
                 <small className="muted icon-btn in-lib">

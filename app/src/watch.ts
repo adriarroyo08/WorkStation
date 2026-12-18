@@ -2,7 +2,8 @@
 // en él y le da al móvil una API key propia para subirlos a la nube aunque la app esté cerrada.
 import { useEffect } from 'react';
 import { needsWatchKey } from '../../shared/api-keys';
-import { buildWatchLibrary, parseWatchWorkout } from '../../shared/watch-library';
+import { createWatchInbox } from '../../shared/watch-inbox';
+import { buildWatchLibrary } from '../../shared/watch-library';
 import { watchKeyDue, watchKeyExpiry } from '../../shared/watch-key';
 import { cloud, useCloud, WATCH_KEY_NAME } from './cloud';
 import { native, onWatchWorkout, useWatchStatus } from './native';
@@ -24,23 +25,15 @@ export function useWatchSync() {
   }, [data]);
 
   useEffect(() => {
-    onWatchWorkout((json) => {
-      let id: string | undefined;
-      try {
-        id = (JSON.parse(json) as { id?: string }).id;
-      } catch {
-        return;
-      }
-      store.update((d) => {
-        const w = parseWatchWorkout(json, d);
-        if (w && !d.workouts.some((x) => x.id === w.id)) {
-          d.workouts.push(w);
-          toast.show(`Entreno del reloj guardado: ${w.name}`);
-        }
-      });
-      if (id) native.ackWatchWorkout(id);
+    const inbox = createWatchInbox({
+      ack: native.ackWatchWorkout,
+      saved: (name) => toast.show(`Entreno del reloj guardado: ${name}`),
+      unreadable: () => toast.show('No se ha podido leer un entreno del reloj. No se ha borrado: actualiza la app y vuelve a abrirla.', undefined, 8000),
     });
+    const unsubscribe = store.onDataSaved(inbox.persisted);
+    onWatchWorkout((json) => store.update((d) => inbox.receive(json, d)));
     native.requestWatchWorkouts();
+    return unsubscribe;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Con sesión y un reloj emparejado, el móvil recibe una key de escritura solo para subir esos entrenos.

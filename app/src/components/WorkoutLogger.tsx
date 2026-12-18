@@ -515,7 +515,7 @@ export default function WorkoutLogger({
         value={w.notes ?? ''}
         onChange={(e) => edit((n) => void (n.notes = e.target.value || undefined))}
       />
-      <button className="primary full icon-btn" onClick={() => setPicker({})}>
+      <button className="primary full icon-btn touch-target" onClick={() => setPicker({})}>
         <Plus size={18} strokeWidth={2.6} /> Añadir ejercicio
       </button>
       <button
