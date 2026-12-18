@@ -89,7 +89,9 @@ Registra tus entrenamientos de fuerza, series y pulso en el móvil y en Wear OS.
 ```text
 WorkStation es tu diario y planificador de entrenamiento de fuerza y gimnasio, diseñado bajo una filosofía de soberanía total de datos, funcionamiento sin conexión (offline-first) y rigor científico.
 
-Sin muros de pago, sin publicidad molesta y sin rastreadores comerciales: registra tus rutinas, controla tus series y descansos, y monitoriza tu progreso de manera limpia y precisa, tanto en tu teléfono Android como en tu reloj inteligente Wear OS.
+Sin muros de pago, sin publicidad molesta y sin rastreadores comerciales: registra tus rutinas, controla tus series y descansos, y consulta tu progreso en Android y Wear OS.
+
+Organiza tus rutinas en programas de 4 a 12 semanas (mesociclos). En móviles Android compatibles puedes activar la exportación a Health Connect. Con tu permiso se escriben los entrenamientos que terminas en el móvil, sin leer datos de Health Connect.
 
 REGISTRO DE ENTRENAMIENTO COMPLETO EN EL MÓVIL
 • Diario ágil: anota pesos, repeticiones efectivas y esfuerzo percibido (selector RIR y escala RPE).
@@ -122,18 +124,18 @@ CIENCIA DEL ENTRENAMIENTO Y DIVULGACIÓN
 • Lector de noticias biomédicas y de rendimiento deportivo con actualización en caché.
 
 SOBERANÍA Y PRIVACIDAD DE DATOS
-• Offline-first: todos tus datos se almacenan en la memoria local de tu dispositivo (IndexedDB en el móvil y base de datos local en el reloj). La app funciona al 100 % sin cobertura.
+• Registra tus series sin conexión y consulta el historial local.
 • Fotografías privadas: tus fotos de evolución física se guardan de forma estrictamente local y jamás se transmiten a la red.
 • Copias de seguridad y migración: importa fácilmente tu historial desde copias CSV de Strong y exporta todos tus datos en JSON abierto cuando lo desees.
-• Sincronización en la nube opcional: si deseas sincronizar entre varios dispositivos, puedes activar opcionalmente la copia cifrada con tu cuenta.
+• Si activas la sincronización con tu cuenta, los cambios pendientes se envían al recuperar la conexión.
 • Conexión para asistentes de IA: servidor compatible con el protocolo abierto MCP (Model Context Protocol) mediante claves de API seguras revocables.
 
 WorkStation es un software deportivo en fase beta cerrada. No incluye funciones de diagnóstico ni prescripción médica.
 ```
 
 - **Límite oficial de Google Play:** Máximo 4000 caracteres.
-- **Recuento de caracteres:** **3881 caracteres** (incluyendo espacios).
-- **Margen de seguridad:** 119 caracteres libres disponibles.
+- **Recuento de caracteres:** **3898 caracteres** (incluyendo espacios).
+- **Margen de seguridad:** 102 caracteres libres disponibles.
 - **Estado de validación:** Cumple la normativa vigente.
 
 ---
@@ -191,12 +193,13 @@ DOS MODOS DE USO FLEXIBLES:
 
 PRIVACIDAD Y RENDIMIENTO
 • Almacenamiento local seguro en el reloj.
-• Sin publicidad, sin suscripciones obligatorias y con consumo optimizado de batería durante el entrenamiento deportivo.
+• Sin publicidad, sin suscripciones obligatorias.
+• Para ahorrar batería, el reloj solo mide el pulso durante el entrenamiento.
 ```
 
 - **Límite oficial de Google Play:** Máximo 4000 caracteres.
-- **Recuento de caracteres:** **2342 caracteres** (incluyendo espacios).
-- **Margen de seguridad:** 1658 caracteres libres disponibles.
+- **Recuento de caracteres:** **2349 caracteres** (incluyendo espacios).
+- **Margen de seguridad:** 1651 caracteres libres disponibles.
 - **Estado de validación:** Cumple la normativa vigente.
 
 ---
@@ -212,12 +215,12 @@ flowchart TD
     A["Móvil Android (PWA / WebView)\napp/src/store.tsx, shared/session.ts"]
     B["Reloj Conectado (Mando en muñeca)\nandroid/wear/WatchUi.kt, app/src/native.ts"]
     C["Reloj Autónomo (Sin smartphone)\nandroid/wear/Local.kt, shared/watch-library.ts"]
+    A --> D["Exportación opcional a Health Connect"]
+    A --> E["Mesociclos de 4 a 12 semanas"]
   end
 
   subgraph Funciones_Pendientes["Expresamente Excluidas de la Ficha"]
     direction TB
-    D["Health Connect (Issue #163)\nNO implementado aún; no anunciar"]
-    E["Mesociclos 4-12 semanas (Issue #137)\nNO disponible aún; no anunciar"]
     F["Compras / Suscripciones\nBeta 100 % gratuita; no anunciar cobros"]
   end
 
@@ -241,20 +244,12 @@ flowchart TD
 | **Reloj conectado (Mando)** | Wear OS + Teléfono | [android/wear/src/main/java/com/workstation/app/WatchUi.kt](../android/wear/src/main/java/com/workstation/app/WatchUi.kt), [app/src/native.ts](../app/src/native.ts) | Pantallas `SetScreen` y `RestScreen` controlando la sesión activa del smartphone por *Data Layer*. |
 | **Frecuencia cardíaca en vivo** | Wear OS + Teléfono | [android/wear/src/main/java/com/workstation/app/HeartRateService.kt](../android/wear/src/main/java/com/workstation/app/HeartRateService.kt), [android/phone/src/main/java/com/workstation/app/PhoneListenerService.kt](../android/phone/src/main/java/com/workstation/app/PhoneListenerService.kt) | Foreground service con notificación persistente; muestreo continuo de pulso en BPM transmitido cada 5 s. |
 | **Reloj autónomo (Sin móvil)** | Wear OS independiente | [android/wear/src/main/java/com/workstation/app/Local.kt](../android/wear/src/main/java/com/workstation/app/Local.kt), [shared/watch-library.ts](../shared/watch-library.ts) | Sesiones locales independientes (`LWorkout`), biblioteca precargada, lista de pendientes y subida diferida. |
+| **Mesociclos / Programas de 4–12 semanas** (#137) | Móvil y web | [mesocycle.ts](../shared/mesocycle.ts), [Program.tsx](../app/src/components/Program.tsx) | Convierte una carpeta de rutinas en un programa con progresión por semanas. |
+| **Exportación opcional a Health Connect** (#163) | Móvil Android compatible | [HealthConnect.kt](../android/phone/src/main/java/com/workstation/app/HealthConnect.kt), [HealthConnectSettings.tsx](../app/src/components/HealthConnectSettings.tsx) | Solo escritura de entrenamientos terminados en el móvil, previa activación y permiso. |
 
-### 5.2. Funciones Pendientes Expresamente Excluidas de la Ficha
+### 5.2. Exclusiones de la ficha
 
-Para garantizar la honestidad de la ficha y cumplir con la política de metadatos de Google Play, las siguientes funciones en desarrollo **no deben mencionarse como disponibles en la tienda**:
-
-1. **Android Health Connect:**  
-   - *Estado en repositorio:* Planificada en la issue [#163](https://github.com/adriarroyo08/WorkStation/issues/163) (rama pendiente de implementación en el módulo móvil).  
-   - *Directriz de tienda:* **No citar Health Connect ni sincronización con Google Fit en ningún texto de tienda.** Solo se mencionará cuando la integración esté completada y verificada en producción.
-2. **Mesociclos y Periodización Avanzada por % de 1RM:**  
-   - *Estado en repositorio:* Planificada en la issue [#137](https://github.com/adriarroyo08/WorkStation/issues/137) (programas de 4 a 12 semanas con progresión porcentual de carga).  
-   - *Directriz de tienda:* **No anunciar planificador de mesociclos ni bloques de periodización como disponibles.** La ficha solo anuncia rutinas, ejercicios individuales y doble progresión.
-3. **Planes de Suscripción o Cobros:**  
-   - *Estado en repositorio:* Conforme a [ROADMAP.md](../ROADMAP.md), la monetización (suscripciones de sincronización o cuotas de computación IA) está expresamente aplazada hasta que se formalice el alta de actividad económica del estudio.  
-   - *Directriz de tienda:* La ficha declara la aplicación como 100 % gratuita, sin pagos dentro de la aplicación ni periodos de prueba condicionados a suscripción.
+La beta es 100 % gratuita. No anunciar cobros, compras integradas ni suscripciones ([ROADMAP.md](../ROADMAP.md)).
 
 ---
 
