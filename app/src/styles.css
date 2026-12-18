@@ -250,6 +250,15 @@ button.full,
   width: 100%;
   margin: 8px 0;
 }
+/* Sesión sin ninguna serie hecha: Añadir ejercicio es la única acción destacada
+   y Descartar queda aparte, con un filete y más aire para no pulsarlo por error. */
+button.discard-apart {
+  margin-top: 32px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-weight: 500;
+}
 button.big {
   width: 100%;
   padding: 16px;

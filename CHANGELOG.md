@@ -7,6 +7,7 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ### Añadido
 
+- En un entrenamiento sin ninguna serie hecha, «Descartar entrenamiento» se separa de «Añadir ejercicio» (filete y más margen) y este queda como única acción destacada; con la primera serie vuelve a la disposición normal. Se mantiene la confirmación (#237).
 - Aviso en Ajustes → Acerca de: Workstation es una herramienta deportiva, no un dispositivo médico (#243).
 - Wear OS: el texto sobre el naranja pasa de blanco (3,2:1) a negro (6,4:1), por encima del 4,5:1 de AA, y en las listas de ejercicios la variante (barra, mancuernas…) va en su propia línea y ya no se corta (#235).
 - Explicación breve en castellano de las siglas y anglicismos de los programas (`full body`, `5×5`, `PPL`, `Arnold split`) en la bienvenida inicial y en Explorar programas, sin renombrar carpetas ni rutinas guardadas (#238).
