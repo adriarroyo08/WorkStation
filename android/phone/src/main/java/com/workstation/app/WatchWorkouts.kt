@@ -85,21 +85,34 @@ object WatchWorkouts {
     fun revokePending(ctx: Context): Boolean {
         val now = System.currentTimeMillis()
         val all = synchronized(this) { pending(prefs(ctx)) }
-        val entries = (0 until all.length()).map { all.getJSONObject(it) }
         // Las peticiones van fuera del cerrojo: se quita solo lo procesado, por si entra otra entrada mientras tanto.
-        val done = entries.filter { it.optLong("until") <= now || revoke(it) }.map { it.getString("apiKey") }.toSet()
+        val done = completedKeys(all, now, ::revoke)
         return synchronized(this) {
             val p = prefs(ctx)
             val current = pending(p)
-            val left = JSONArray((0 until current.length()).map { current.getJSONObject(it) }.filter { it.getString("apiKey") !in done })
+            val left = remaining(current, done)
             val saved = when {
-                done.isEmpty() -> true
+                left.length() == current.length() -> true
                 left.length() == 0 -> p.edit().remove(KEY_PENDING).commit()
                 else -> DeviceCipher.encrypt(left.toString())?.let { p.edit().putString(KEY_PENDING, it).commit() } ?: false
             }
             saved && left.length() == 0
         }
     }
+
+    private fun validEntries(entries: JSONArray) = (0 until entries.length()).mapNotNull { index ->
+        val entry = entries.optJSONObject(index) ?: return@mapNotNull null
+        if (entry.isNull("apiKey")) return@mapNotNull null
+        val key = entry.optString("apiKey").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        key to entry
+    }
+
+    internal fun completedKeys(all: JSONArray, now: Long, revoke: (JSONObject) -> Boolean): Set<String> =
+        validEntries(all).filter { (_, entry) -> entry.optLong("until") <= now || revoke(entry) }
+            .map { it.first }.toSet()
+
+    internal fun remaining(current: JSONArray, done: Set<String>) =
+        JSONArray(validEntries(current).filterNot { it.first in done }.map { it.second })
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -129,9 +142,9 @@ object WatchWorkouts {
 
     private fun parse(json: String) = json.takeIf { it.isNotEmpty() }?.let { runCatching { JSONObject(it) }.getOrNull() }
 
-    private fun message(json: String) = JSONObject().put("kind", "watch_workout").put("payload", json)
+    internal fun message(json: String) = JSONObject().put("kind", "watch_workout").put("payload", json)
 
-    private fun idOf(json: String) = runCatching { JSONObject(json).getString("id") }.getOrNull()
+    internal fun idOf(json: String) = runCatching { JSONObject(json).getString("id") }.getOrNull()
 
     // Se llama desde el hilo de fondo del listener: bloquear aquí no afecta a la interfaz.
     private fun upload(ctx: Context, json: String): Boolean {

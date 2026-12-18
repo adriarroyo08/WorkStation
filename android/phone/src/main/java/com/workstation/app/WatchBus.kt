@@ -7,13 +7,17 @@ import org.json.JSONObject
  * (como mucho los últimos 50) y los entrega al abrirse.
  */
 object WatchBus {
-    private var activity: MainActivity? = null
+    fun interface Receiver {
+        fun sendToWeb(message: JSONObject)
+    }
+
+    private var activity: Receiver? = null
     private val queue = ArrayDeque<JSONObject>()
     // El pulso llega cada 5 s: solo se guarda el último para que no expulse de la cola los comandos importantes.
     private var lastHr: JSONObject? = null
 
     @Synchronized
-    fun attach(a: MainActivity) {
+    fun attach(a: Receiver) {
         activity = a
         while (queue.isNotEmpty()) a.sendToWeb(queue.removeFirst())
         lastHr?.let(a::sendToWeb)
@@ -21,7 +25,7 @@ object WatchBus {
     }
 
     @Synchronized
-    fun detach(a: MainActivity) {
+    fun detach(a: Receiver) {
         if (activity === a) activity = null
     }
 

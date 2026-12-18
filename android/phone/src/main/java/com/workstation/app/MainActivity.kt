@@ -39,7 +39,7 @@ import org.json.JSONObject
  * https://appassets.androidplatform.net para que IndexedDB, el service worker y las APIs web
  * funcionen como en Chrome. El objeto JS `WorkstationNative` conecta la web con el reloj.
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), WatchBus.Receiver {
 
     private lateinit var webView: WebView
     private lateinit var root: FrameLayout
@@ -236,7 +236,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Envía un mensaje a la web: window.__workstationFromNative('<json>'). Seguro desde cualquier hilo. */
-    fun sendToWeb(message: JSONObject) {
+    override fun sendToWeb(message: JSONObject) {
         val raw = message.toString()
         runOnUiThread { if (pageReady) deliver(raw) else pending.addLast(raw) }
     }
