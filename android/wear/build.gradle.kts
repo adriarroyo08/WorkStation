@@ -15,7 +15,11 @@ fun signingValue(name: String): String =
 android {
     // Mismo applicationId y firma que la app del móvil: requisito del Data Layer de Wear OS.
     namespace = "com.workstation.app"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.workstation.app"
