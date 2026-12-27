@@ -22,6 +22,7 @@ async function openPullups(page: import('@playwright/test').Page) {
 for (const theme of ['dark', 'light'] as const) {
   test(`carga histórica y gráfico (${theme})`, async ({ page, errors }) => {
     void errors;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await seed(page, data(theme));
     await openPullups(page);
     const card = page.getByRole('region', { name: 'Carga con peso corporal' });
@@ -30,7 +31,6 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(page.getByText('Lastre del 1RM estimado:')).toContainText('0,31');
     await page.getByRole('button', { name: 'Carga total', exact: true }).click();
     await expect(page.locator('.metric-head')).toContainText('90 kg');
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.screenshot({ path: `docs/issue-130/dominadas-${theme}.png`, fullPage: true });
     await page.getByRole('button', { name: '1RM estimado', exact: true }).click();

@@ -140,6 +140,7 @@ const openDeleteAccount = async (page: Page) => {
 
 test('borrar la cuenta pide confirmación, usa la sesión y deja la app sin sesión', async ({ page, errors }) => {
   void errors;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const mock = new Mock();
   await mock.attach(page);
   await configure(page);
@@ -333,6 +334,7 @@ test.describe('enlaces del email', () => {
 
   test('recuperación: muestra las keys activas y las revoca por defecto tras guardar', async ({ page, errors }, testInfo) => {
     void errors;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const mock = new Mock();
     await openRecovery(page, mock);
     await expect(revokeBox(page)).toBeChecked();
