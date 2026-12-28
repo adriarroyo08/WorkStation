@@ -4,16 +4,27 @@ Primera pasada de los recorridos 1, 3 y 7 del [plan de beta](plan-beta.md) (#274
 
 Resultados: **Correcto**, **Fallido** o **No probado**.
 
-## Entorno
+## Estado a 28 de diciembre de 2026
+
+**Los recorridos no se han ejecutado.** El PC no tuvo memoria libre para mantener un emulador abierto (solo cabe uno a la vez y había otras tareas usándolo). No hay capturas ni fallos que registrar, y por tanto tampoco issues nuevas.
+
+Lo único comprobado:
+
+- Los APK de depuración de teléfono y reloj compilan sobre `73a1321`.
+- El APK de teléfono se instala en el emulador, abre y muestra la bienvenida.
+- El AVD `Medium_Phone_API_36.1`, arrancado en solo lectura, no traía la app complementaria de Wear OS. Sin ella no se ve cómo emparejarlo con el reloj (pasos 7.1 a 7.5 y 7.9); probablemente haga falta un teléfono y un reloj reales.
+
+Faltan las capturas de los tres recorridos.
+
+## Entorno previsto
 
 | | Teléfono | Reloj |
 | --- | --- | --- |
 | Modelo (emulador) | `Medium_Phone_API_36.1` | `TicWatch` |
-| Sistema | Android 16 (API 36) | Wear OS, Android 13 (API 33) |
-| App | 1.25.0 (versionCode 3, APK de depuración) | 1.25.0 (versionCode 3, APK de depuración) |
-| Commit | `73a1321` | `73a1321` |
+| Sistema (imagen del AVD) | Android 16 (API 36.1) | Wear OS, API 33 |
+| App | 1.25.0 (APK de depuración) | 1.25.0 (APK de depuración, sin instalar) |
 
-Emuladores arrancados con `-read-only -no-snapshot`: cada ejecución parte del mismo estado y no deja datos en el AVD. Solo datos ficticios.
+Arrancar con `-read-only -no-snapshot` para no dejar datos en el AVD, y usar solo datos ficticios. El AVD del teléfono tiene forzada una pantalla de 1080×1500: `adb shell wm size reset` la devuelve a 1080×2400.
 
 ## Preparación
 
