@@ -95,6 +95,7 @@ const axe = async (page: Page) => expect((await new AxeBuilder({ page }).withTag
 
 test('crear cuenta con email exige la casilla sin premarcar y guarda fecha y versión', async ({ page, errors }) => {
   void errors;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const project = new Project();
   await project.attach(page);
   await page.goto('/');
@@ -136,6 +137,7 @@ test('Google: lo marcado sobrevive a la redirección y se guarda en la cuenta si
 
 test('una cuenta existente sin aceptación: se le pide una vez y hasta aceptar no se sincroniza ni se emite la key del reloj', async ({ page, errors }) => {
   void errors;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const project = new Project();
   await project.attach(page);
   await stubWatchWithKey(page);
