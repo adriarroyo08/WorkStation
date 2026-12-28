@@ -23,7 +23,7 @@ Por eso te pedimos que, si puedes, sigas apuntado **al menos 14 días** (mejor 1
 1. Abre el enlace de alta con la misma cuenta de Google que usas en Play Store y acepta participar.
 2. Instala **WorkStation** desde **Google Play Store**.
 3. Al entrar, puedes usarla sin cuenta (todo se guarda en tu móvil) o entrar desde **Perfil** con **Continuar con Google** o **Continuar con email** para sincronizar tus datos entre dispositivos.
-   - Si creas una cuenta oficial, verás una casilla sin marcar para consentir que se guarden tus medidas corporales y tu pulso en la nube. Si no la marcas, no se sincronizan esos datos.
+   - Para crear una cuenta oficial o sincronizar tus datos en la nube tienes que marcar la casilla que autoriza guardar tus medidas corporales y tu pulso. Sin aceptarla no se puede crear la cuenta; y si ya tenías una cuenta sin haber aceptado, al entrar verás un aviso que tapa la app y no sincronizará nada hasta que aceptes, cierres sesión o borres la cuenta. Si no quieres aceptar, puedes usar la app sin cuenta (todo se queda en tu móvil).
 
 ### En el reloj (Wear OS, opcional)
 
@@ -52,9 +52,10 @@ No hace falta probarlo todo de golpe; con entrenar como siempre ya ayudas mucho:
 Resumen coherente con [PRIVACY.md](../PRIVACY.md) (no hay analítica, ni publicidad, ni cookies de seguimiento):
 
 - **Sin cuenta:** tus entrenamientos, rutinas, ejercicios, medidas y ajustes se guardan solo en tu móvil.
-- **Con cuenta oficial:** se guarda una copia en el servidor de la app en la Unión Europea (Irlanda): tu correo (y nombre y foto si entras con Google), lo que sincronizas y las claves de acceso para IA que generes (solo su versión protegida). Otros usuarios no pueden ver tus datos. Las medidas corporales y el pulso requieren tu consentimiento explícito.
+- **Con cuenta oficial:** se guarda una copia en el servidor de la app en la Unión Europea (Irlanda): tu correo (y nombre y foto si entras con Google), lo que sincronizas y las claves de acceso para IA que generes (solo su versión protegida). Otros usuarios no pueden ver tus datos. Las medidas corporales y el pulso requieren tu consentimiento explícito (obligatorio para crear la cuenta o sincronizar).
 - **Fotos de progreso:** se quedan siempre en tu móvil; nunca se suben ni se envían.
 - **Copias automáticas y claves de IA externas:** se quedan en tu dispositivo (las claves solo van al servicio que elijas).
+- **Coach IA (opcional):** cuando usas el coach o el análisis de informes, se envía al proveedor que elijas (Gemini, Groq, OpenRouter, un modelo local…) un resumen de tu entrenamiento y tu pregunta, bajo la política de privacidad de ese proveedor.
 - **Reloj Wear OS:** habla directamente con el móvil por Bluetooth/Wi-Fi, sin pasar por internet. Si activas la sincronización, el móvil guarda una clave automática protegida para subir los entrenos del reloj.
 - **Health Connect (opcional):** solo si lo activas y das permiso; los datos van directamente de la app a Health Connect en tu móvil.
 
@@ -62,7 +63,7 @@ Resumen coherente con [PRIVACY.md](../PRIVACY.md) (no hay analítica, ni publici
 
 No hace falta saber programar: basta con contar qué estabas haciendo y qué pasó.
 
-- **Si tienes cuenta de GitHub (opción preferida):** abre un informe usando el [formulario de la beta](../.github/ISSUE_TEMPLATE/beta-feedback.yml) (se etiqueta como `beta-feedback`). Usa datos ficticios y no subas capturas con datos personales, de salud ni claves.
+- **Si tienes cuenta de GitHub (opción preferida):** abre un informe usando el [formulario de la beta](https://github.com/adriarroyo08/WorkStation/issues/new?template=beta-feedback.yml) (se etiqueta como `beta-feedback`). Usa datos ficticios y no subas capturas con datos personales, de salud ni claves.
 - **Si no tienes cuenta de GitHub:**
   - Deja un **comentario privado** al desarrollador desde la ficha de WorkStation en **Google Play Store**.
   - O escribe al correo de contacto de la beta: **[Pendiente de Adrián]**.

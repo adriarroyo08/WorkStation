@@ -32,7 +32,16 @@ describe('guía para probadores de la beta cerrada (issue #276)', () => {
     expect(content).toContain('gratuita');
     expect(content).toContain('No da consejo médico');
     expect(content).toContain('PRIVACY.md');
-    expect(content).toContain('beta-feedback.yml');
+    expect(content).toContain('https://github.com/adriarroyo08/WorkStation/issues/new?template=beta-feedback.yml');
+    expect(content).not.toContain('.github/ISSUE_TEMPLATE/beta-feedback.yml');
+    expect(fs.existsSync(path.resolve(__dirname, '../.github/ISSUE_TEMPLATE/beta-feedback.yml'))).toBe(true);
+    expect(content).not.toContain('Si no la marcas, no se sincronizan esos datos');
+    expect(content).toContain('no se puede crear la cuenta');
+    expect(content).toContain('cierres sesión o borres la cuenta');
+    expect(content).toContain('usar la app sin cuenta');
+    expect(content).toContain('Coach IA');
+    expect(content).toContain('análisis de informes');
+    expect(content).toContain('resumen de tu entrenamiento y tu pregunta');
     expect(content).toContain('Borrar cuenta');
     expect(content).toContain('BORRAR');
     expect(content).toContain('Borrar todos los datos');
