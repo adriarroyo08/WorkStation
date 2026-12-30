@@ -7,7 +7,7 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ### Cambiado
 
-- Las fotos de ejercicios de free-exercise-db, de origen sin aclarar, se sustituyen por imágenes con licencia comprobada: 43 animaciones de Robin Jüngerich (CC BY 4.0), 58 dibujos de Everkinetic (CC BY-SA 4.0) y un dibujo propio (material y músculos) para el resto. El crédito sale bajo cada imagen y en Ajustes → Acerca de; las fotos de wger del catálogo citan ahora a su autor. Con movimiento reducido se ven las dos posturas fijas.
+- Las fotos de ejercicios de free-exercise-db, de origen sin aclarar, se sustituyen por imágenes con licencia comprobada: 43 animaciones de Robin Jüngerich (CC BY 4.0), 58 dibujos de Everkinetic (CC BY-SA 4.0) y 63 figuras animadas propias para el resto (en el catálogo ampliado, material y músculos). El crédito sale bajo cada imagen y en Ajustes → Acerca de; las fotos de wger del catálogo citan ahora a su autor. Con movimiento reducido se ven las dos posturas fijas.
 
 ### Añadido
 

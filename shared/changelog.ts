@@ -10,7 +10,7 @@ export const CHANGELOG: Release[] = [
     version: '1.25.0',
     date: '2026-11-12',
     items: [
-      'Imágenes nuevas en los ejercicios: animaciones con el músculo marcado, dibujos de las dos posturas y el crédito de cada autor.',
+      'Imágenes nuevas en los ejercicios: animaciones con el músculo marcado (también en bici, correr, elíptica y el resto de cardio), dibujos de las dos posturas y el crédito de cada autor.',
       'En un entrenamiento recién empezado, Descartar queda separado de Añadir ejercicio hasta que anotes la primera serie.',
       'Un entreno hecho en el reloj ya no se pierde si el móvil no consigue guardarlo o leerlo: el reloj conserva su copia hasta que queda guardado.',
       'En Ajustes → Acerca de se indica que Workstation es una herramienta deportiva, no un dispositivo médico.',

@@ -1,4 +1,8 @@
-// Dibujo propio para los ejercicios sin imagen con licencia: el material y los músculos que trabajan.
+// Dibujo propio para los ejercicios sin imagen con licencia: la figura en movimiento (shared/exercise-figures.ts) o,
+// si no la hay (catálogo ampliado y ejercicios del usuario), el material y los músculos que trabajan.
+import { useEffect, useMemo, useRef } from 'react';
+import { FIGURES } from '../../../shared/exercise-figures';
+import { drawFigure, frameOf, secondsOf, stillsOf, type Figure } from '../../../shared/figure-rig';
 import type { Exercise } from '../../../shared/types';
 import { MuscleThumb } from './BodyMap';
 
@@ -23,8 +27,64 @@ const BY_EQUIPMENT: Record<string, string> = { fitball: 'pelota', 'balón medici
 
 const gearOf = (e: Exercise) => BY_ID[e.id] ?? (e.muscle === 'cardio' ? 'pulso' : (BY_EQUIPMENT[e.equipment] ?? (e.equipment in GEAR ? e.equipment : 'peso corporal')));
 
-export default function ExerciseArt({ exercise, size }: { exercise: Exercise; size: 'thumb' | 'large' }) {
+const SAMPLES = Array.from({ length: 13 }, (_, i) => i / 12);
+
+/** Figura en el momento `p`. Con `moving`, repite el gesto mientras se ve en pantalla. */
+function FigureSvg({ figure, muscle, p, frame, moving = false }: { figure: Figure; muscle: Exercise['muscle']; p: number; frame: string; moving?: boolean }) {
+  const svg = useRef<SVGSVGElement>(null);
+  const shapes = useMemo(() => drawFigure(figure, muscle, p), [figure, muscle, p]);
+  useEffect(() => {
+    const el = svg.current;
+    if (!moving || !el) return;
+    let raf = 0;
+    let last = 0;
+    let time = p * secondsOf(figure) * 1000;
+    // Solo cambia el trazo de cada pieza, sin pasar por React, y a 30 imágenes por segundo como mucho.
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (now - last < 30) return;
+      time += last ? Math.min(now - last, 100) : 0;
+      last = now;
+      drawFigure(figure, muscle, (time / (secondsOf(figure) * 1000)) % 1).forEach((s, i) => el.children[i]?.setAttribute('d', s.d));
+    };
+    const seen = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf);
+      last = 0;
+      if (e.isIntersecting) raf = requestAnimationFrame(tick);
+    });
+    seen.observe(el);
+    return () => {
+      seen.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [figure, muscle, p, moving]);
+  return (
+    <svg ref={svg} className="figure" viewBox={frame} aria-hidden>
+      {shapes.map((s, i) => (
+        <path key={i} className={s.w ? `fig-line fig-${s.tone}` : `fig-${s.tone}`} d={s.d} strokeWidth={s.w} />
+      ))}
+    </svg>
+  );
+}
+
+/** En grande, la figura moviéndose (o inicio y final si se pide menos movimiento); en pequeño, la postura final. */
+function FigureArt({ figure, muscle, large, still }: { figure: Figure; muscle: Exercise['muscle']; large: boolean; still: boolean }) {
+  const [start, end] = stillsOf(figure);
+  const split = large && still;
+  const frame = useMemo(() => frameOf(figure, muscle, !large ? [end] : split ? [start, end] : SAMPLES, !large ? 1 : split ? 2 / 3 : 4 / 3), [figure, muscle, large, split, start, end]);
+  if (!split) return <FigureSvg figure={figure} muscle={muscle} p={large ? start : end} frame={frame} moving={large} />;
+  return [start, end].map((p) => <FigureSvg key={p} figure={figure} muscle={muscle} p={p} frame={frame} />);
+}
+
+export default function ExerciseArt({ exercise, size, still }: { exercise: Exercise; size: 'thumb' | 'large'; still: boolean }) {
   const large = size === 'large';
+  const figure = Object.hasOwn(FIGURES, exercise.id) ? FIGURES[exercise.id] : undefined;
+  if (figure)
+    return (
+      <div className={`media ${size} moves`} role="img" aria-label={large ? `${exercise.name}: dibujo del ejercicio` : exercise.name}>
+        <FigureArt figure={figure} muscle={exercise.muscle} large={large} still={still} />
+      </div>
+    );
   return (
     <div className={`media ${size} art`} role="img" aria-label={large ? `${exercise.name}: dibujo del ejercicio` : exercise.name}>
       <svg className="art-gear" viewBox="0 0 48 48" aria-hidden>

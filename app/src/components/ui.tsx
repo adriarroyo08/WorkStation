@@ -108,7 +108,7 @@ export function ExerciseMedia({ exercise, exdbId, size = 'large' }: { exercise?:
     );
   if (!exercise) return null;
   const image = exerciseImage(exercise);
-  if (!image || failed === exercise.id) return <ExerciseArt exercise={exercise} size={size} />;
+  if (!image || failed === exercise.id) return <ExerciseArt exercise={exercise} size={size} still={still} />;
   const onError = () => setFailed(exercise.id);
   const theme = dark ? 'dark' : 'light';
   let body: ReactNode;

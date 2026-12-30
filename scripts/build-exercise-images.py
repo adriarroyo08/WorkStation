@@ -3,7 +3,8 @@
 
 Qué dibujo lleva cada ejercicio se decide en shared/exercise-images.ts. Orígenes (solo los repositorios oficiales):
 - robinjue: zips naranja de la versión v0.3 de RobinJue/free-exercise-animations (CC BY 4.0).
-- everkinetic y everkinetic-ia: everkinetic/data (CC BY-SA 4.0), en el commit EK_REF.
+- everkinetic: everkinetic/data (CC BY-SA 4.0), en el commit EK_REF. Los de EK_AI no están en dist/: salen de
+  src/images-ai, que son los originales de Adobe Illustrator («.ai») pasados a PNG.
 
 Uso: uv run --no-project --with pillow python scripts/build-exercise-images.py --cache CARPETA_NUEVA
 Salida, por dibujo de origen:
@@ -21,6 +22,7 @@ RJ = 'https://github.com/RobinJue/free-exercise-animations/releases/download/v0.
 RJ_INDEX = 'https://raw.githubusercontent.com/RobinJue/free-exercise-animations/c63cf492301936317d1870cf301bfce5f0e5a61b/exercises'
 EK_REF = '446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6'
 EK = f'https://raw.githubusercontent.com/everkinetic/data/{EK_REF}'
+EK_AI = {'0003', '0084', '0089'}
 THEMES = ('dark', 'light')
 FPS, SIZE = 12, 320
 
@@ -110,7 +112,8 @@ def build_rj(job):
 
 
 def build_ek(job):
-    key, ia, cache = job
+    key, cache = job
+    ia = key in EK_AI
     names = (f'{key}-S.ai.png', f'{key}-F.ai.png') if ia else (f'{key}-relaxation.png', f'{key}-tension.png')
     for n, name in enumerate(names, 1):
         src = cache / name
@@ -132,14 +135,14 @@ def main():
     cache = ap.parse_args().cache.resolve()
     cache.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
-    refs = set(re.findall(r"'(robinjue|everkinetic|everkinetic-ia):([\w-]+)'", (ROOT / 'shared/exercise-images.ts').read_text('utf8')))
+    refs = set(re.findall(r"'(robinjue|everkinetic):([\w-]+)'", (ROOT / 'shared/exercise-images.ts').read_text('utf8')))
     rj = sorted(k for s, k in refs if s == 'robinjue')
     fetch_rj(rj, cache)
     for old in OUT.glob('*.webp'):
         old.unlink()
     with ProcessPoolExecutor(4) as ex:
         list(ex.map(build_rj, [(k, cache) for k in rj]))
-        list(ex.map(build_ek, [(k, s.endswith('-ia'), cache) for s, k in sorted(refs) if s != 'robinjue']))
+        list(ex.map(build_ek, [(k, cache) for s, k in sorted(refs) if s != 'robinjue']))
     files = list(OUT.glob('*.webp'))
     print(f'{len(refs)} dibujos, {len(files)} ficheros, {sum(f.stat().st_size for f in files) / 1048576:.1f} MB')
 

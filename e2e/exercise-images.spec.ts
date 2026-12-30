@@ -26,22 +26,43 @@ for (const scheme of ['dark', 'light'] as const)
       expect(errors).toEqual([]);
     });
 
-    test('dos dibujos con crédito y dibujo propio cuando no hay imagen', async ({ page, errors }) => {
+    test('dos dibujos con crédito y figura propia cuando no hay imagen', async ({ page, errors }) => {
       await open(page, 'Press inclinado (barra)');
       await expect(page.locator('.media.large.drawing img')).toHaveCount(2);
       await expect(page.getByRole('link', { name: 'CC BY-SA 4.0' })).toBeVisible();
       await open(page, 'Paseo del granjero');
       await expect(page.getByRole('img', { name: 'Paseo del granjero: dibujo del ejercicio' })).toBeVisible();
+      // Con menos movimiento, inicio y final fijos.
+      await expect(page.locator('.media.large .figure')).toHaveCount(2);
+      const near = page.locator('.media.large .fig-near').last();
+      const before = await near.getAttribute('d');
+      await page.waitForTimeout(400);
+      expect(await near.getAttribute('d')).toBe(before);
       await expect(page.locator('.media-credit')).toHaveCount(0);
       expect(errors).toEqual([]);
     });
   });
 
+test('la figura propia se mueve en grande y está quieta en la lista', async ({ page, errors }) => {
+  await open(page, 'Bicicleta estática');
+  await expect(page.locator('.media.large .figure')).toHaveCount(1);
+  const parts = page.locator('.media.large .figure path');
+  const first = await parts.evaluateAll((l) => l.map((x) => x.getAttribute('d')).join());
+  await expect.poll(() => parts.evaluateAll((l) => l.map((x) => x.getAttribute('d')).join())).not.toBe(first);
+  await page.getByRole('button', { name: 'Volver', exact: true }).click();
+  const thumb = page.locator('.media.thumb .figure').first();
+  await expect(thumb).toBeVisible();
+  const still = await thumb.innerHTML();
+  await page.waitForTimeout(400);
+  expect(await thumb.innerHTML()).toBe(still);
+  expect(errors).toEqual([]);
+});
+
 test('nunca pide fotos a free-exercise-db', async ({ page, errors }) => {
   const asked: string[] = [];
   page.on('request', (r) => r.url().includes('free-exercise-db') && asked.push(r.url()));
   await open(page, 'Muscle-up');
-  await expect(page.locator('.media.large.art')).toBeVisible();
+  await expect(page.locator('.media.large.moves')).toBeVisible();
   expect(asked).toEqual([]);
   expect(errors).toEqual([]);
 });

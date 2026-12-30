@@ -1,12 +1,12 @@
 // Imágenes de ejercicios con licencia libre comprobada en su origen, servidas con la app (app/public/ejercicios).
 // Aquí se dice qué dibujo lleva cada ejercicio; los ficheros los genera scripts/build-exercise-images.py.
-// Regla: solo se asigna un dibujo si enseña ese ejercicio con ese material. Si no lo hay, la app pinta uno propio
-// (ExerciseArt en app/src/components/ExerciseArt.tsx).
+// Regla: solo se asigna un dibujo si enseña ese ejercicio con ese material. Si no lo hay, la app pinta una figura propia
+// (exercise-figures.ts).
 import { DEFAULT_EXERCISES } from './exercises';
 import type { Exercise } from './types';
 import { WGER_CREDITS } from './wger-credits';
 
-export type ImageSource = 'robinjue' | 'everkinetic' | 'everkinetic-ia';
+export type ImageSource = 'robinjue' | 'everkinetic';
 
 export interface Credit {
   text: string;
@@ -28,14 +28,6 @@ export const SOURCES: Record<ImageSource, Credit & { name: string; changes: stri
   everkinetic: {
     name: 'Everkinetic',
     text: 'Everkinetic (Greg Priday) · CC BY-SA 4.0',
-    license: 'CC BY-SA 4.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-    url: 'https://github.com/everkinetic/data',
-    changes: 'fondo quitado, reducidas y convertidas a WebP; en el tema oscuro se invierte el trazo. Los dibujos modificados se comparten con la misma licencia',
-  },
-  'everkinetic-ia': {
-    name: 'Everkinetic (dibujo hecho con IA)',
-    text: 'Everkinetic (dibujo hecho con IA) · CC BY-SA 4.0',
     license: 'CC BY-SA 4.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
     url: 'https://github.com/everkinetic/data',
@@ -145,10 +137,10 @@ export const IMAGE_BY_EXERCISE: Record<string, `${ImageSource}:${string}`> = {
   'press-declinado-maquina': 'everkinetic:0085',
   'cuello-isometrico-frontal-posterior': 'everkinetic:0001',
   'cuello-isometrico-lateral': 'everkinetic:0002',
-  // Dibujos de Everkinetic hechos con IA (mismo repositorio y licencia)
-  'dominadas-supinas': 'everkinetic-ia:0089',
-  'press-hombro-maquina': 'everkinetic-ia:0003',
-  'press-inclinado-maquina': 'everkinetic-ia:0084',
+  // Dibujos de Everkinetic que solo están en src/images-ai, sacados de sus ficheros de Adobe Illustrator (.ai)
+  'dominadas-supinas': 'everkinetic:0089',
+  'press-hombro-maquina': 'everkinetic:0003',
+  'press-inclinado-maquina': 'everkinetic:0084',
 };
 
 const split = (ref: string) => {
