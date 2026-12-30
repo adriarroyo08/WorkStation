@@ -662,6 +662,10 @@ button.touch-target,
     --fig-gear: #7c7c85;
   }
 }
+/* En su propia capa: al moverse no repinta el resto de la ficha. */
+.media.large .figure {
+  will-change: transform;
+}
 .figure {
   flex: 1;
   min-width: 0;

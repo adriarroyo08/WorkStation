@@ -38,6 +38,7 @@ function FigureSvg({ figure, muscle, p, frame, moving = false }: { figure: Figur
     if (!moving || !el) return;
     let raf = 0;
     let last = 0;
+    const drawn: string[] = [];
     let time = p * secondsOf(figure) * 1000;
     // Solo cambia el trazo de cada pieza, sin pasar por React, y a 30 imágenes por segundo como mucho.
     const tick = (now: number) => {
@@ -45,7 +46,12 @@ function FigureSvg({ figure, muscle, p, frame, moving = false }: { figure: Figur
       if (now - last < 30) return;
       time += last ? Math.min(now - last, 100) : 0;
       last = now;
-      drawFigure(figure, muscle, (time / (secondsOf(figure) * 1000)) % 1).forEach((s, i) => el.children[i]?.setAttribute('d', s.d));
+      // El material quieto no se toca: así solo se repinta lo que se mueve.
+      drawFigure(figure, muscle, (time / (secondsOf(figure) * 1000)) % 1).forEach((s, i) => {
+        if (drawn[i] === s.d) return;
+        drawn[i] = s.d;
+        el.children[i]?.setAttribute('d', s.d);
+      });
     };
     const seen = new IntersectionObserver(([e]) => {
       cancelAnimationFrame(raf);
