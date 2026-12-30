@@ -31,7 +31,7 @@ for (const scheme of ['dark', 'light'] as const)
       await expect(page.locator('.media.large.drawing img')).toHaveCount(2);
       await expect(page.getByRole('link', { name: 'CC BY-SA 4.0' })).toBeVisible();
       await open(page, 'Paseo del granjero');
-      await expect(page.getByRole('img', { name: 'Paseo del granjero: material y músculos que trabaja' })).toBeVisible();
+      await expect(page.getByRole('img', { name: 'Paseo del granjero: dibujo del ejercicio' })).toBeVisible();
       await expect(page.locator('.media-credit')).toHaveCount(0);
       expect(errors).toEqual([]);
     });

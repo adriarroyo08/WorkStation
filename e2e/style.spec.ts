@@ -43,7 +43,8 @@ test('sin degradados ni brillos de color', async ({ page, errors }) => {
   expect(bad).toEqual([]);
 });
 
-const EMOJI = /\p{Extended_Pictographic}/u;
+// «©» no cuenta: Unicode lo mete en la misma clase y los créditos de las imágenes lo necesitan.
+const EMOJI = /(?!©)\p{Extended_Pictographic}/u;
 const emojis = (page: import('@playwright/test').Page) =>
   page.evaluate((src) => (document.body.innerText.match(new RegExp(src, 'gu')) ?? []).join(' '), EMOJI.source);
 

@@ -26,7 +26,7 @@ const gearOf = (e: Exercise) => BY_ID[e.id] ?? (e.muscle === 'cardio' ? 'pulso' 
 export default function ExerciseArt({ exercise, size }: { exercise: Exercise; size: 'thumb' | 'large' }) {
   const large = size === 'large';
   return (
-    <div className={`media ${size} art`} role="img" aria-label={large ? `${exercise.name}: material y músculos que trabaja` : exercise.name}>
+    <div className={`media ${size} art`} role="img" aria-label={large ? `${exercise.name}: dibujo del ejercicio` : exercise.name}>
       <svg className="art-gear" viewBox="0 0 48 48" aria-hidden>
         <path d={GEAR[gearOf(exercise)]} />
       </svg>
