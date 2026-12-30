@@ -7,10 +7,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.26.0',
+    date: '2026-12-30',
+    items: [
+      'Los 164 ejercicios de la biblioteca tienen imágenes nuevas que enseñan el movimiento y el músculo que trabajas, también en cardio.',
+      'Las animaciones de Robin Jüngerich (RobinJue) y los dibujos de Everkinetic llevan su crédito debajo de la imagen y en Ajustes → Acerca de.',
+    ],
+  },
+  {
     version: '1.25.0',
     date: '2026-11-12',
     items: [
-      'Imágenes nuevas en los ejercicios: animaciones con el músculo marcado (también en bici, correr, elíptica y el resto de cardio), dibujos de las dos posturas y el crédito de cada autor.',
       'En un entrenamiento recién empezado, Descartar queda separado de Añadir ejercicio hasta que anotes la primera serie.',
       'Un entreno hecho en el reloj ya no se pierde si el móvil no consigue guardarlo o leerlo: el reloj conserva su copia hasta que queda guardado.',
       'En Ajustes → Acerca de se indica que Workstation es una herramienta deportiva, no un dispositivo médico.',
