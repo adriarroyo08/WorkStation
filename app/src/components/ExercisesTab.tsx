@@ -92,7 +92,9 @@ export default function ExercisesTab({ openId, onOpened, onClose }: { openId?: s
             </button>
           </>
         ) : (
-          <p role="status" className="muted">Cargando…</p>
+          <p role="status" className="muted">
+            Cargando…
+          </p>
         )}
       </section>
     );
@@ -111,7 +113,7 @@ export default function ExercisesTab({ openId, onOpened, onClose }: { openId?: s
         <Search size={18} className="tile-ico" />
         <span className="grow">
           <b>Explorar catálogo completo</b>
-          <small className="muted">1.000+ ejercicios con imágenes e instrucciones</small>
+          <small className="muted">1.000+ ejercicios con instrucciones</small>
         </span>
         <ChevronRight size={16} className="muted" />
       </button>
@@ -184,9 +186,7 @@ function CatalogBrowser({ items, onBack, onOpen }: { items: CatalogItem[]; onBac
     <section>
       <Back onClick={onBack} />
       <h1>Catálogo</h1>
-      <p className="muted small">
-        Catálogos libres free-exercise-db (dominio público) y wger (CC BY-SA 4.0, wger.de). Algunas instrucciones siguen en inglés: tradúcelas con el Coach IA desde la ficha.
-      </p>
+      <p className="muted small">Textos de free-exercise-db (Unlicense) y wger (CC BY-SA 4.0, wger.de). Algunas instrucciones siguen en inglés: tradúcelas con el Coach IA desde la ficha.</p>
       {filters}
       <p className="muted small">{list.length} resultados</p>
       <div className="list">
@@ -208,7 +208,7 @@ function CatalogBrowser({ items, onBack, onOpen }: { items: CatalogItem[]; onBac
       </div>
       {preview && (
         <Sheet title={preview.name} onClose={() => setPreview(null)}>
-          <ExerciseMedia media={catalogToExercise(preview).media} exercise={catalogToExercise(preview)} />
+          <ExerciseMedia exercise={catalogToExercise(preview)} />
           <p className="muted small">
             {[MUSCLE_LABELS[preview.muscle], catalogLabel(preview.equipment), preview.category, preview.level && catalogLabel(preview.level), preview.author && `Autor: ${preview.author} (wger)`]
               .filter(Boolean)

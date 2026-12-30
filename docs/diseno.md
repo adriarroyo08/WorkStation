@@ -206,7 +206,7 @@ Otros componentes de `ui.tsx`: `Delta` (variación con `.delta.up/.down`), `BarC
 ### Otros
 
 - `Back` (`ui.tsx`): `{ onClick, label = 'Volver', right? }`. Cabecera de pantallas secundarias.
-- `ExerciseMedia`: `{ exercise?, media?, exdbId?, size: 'thumb' | 'large' }`. Imagen/animación del ejercicio; `.media.large` va a sangre en la ficha rápida.
+- `ExerciseMedia`: `{ exercise?, exdbId?, size: 'thumb' | 'large' }`. Imagen del ejercicio (`shared/exercise-images.ts`) con su crédito debajo en grande o, si no hay, el dibujo propio `ExerciseArt`; `.media.large` va a sangre en la ficha rápida.
 - **Mapa muscular** (`BodyMap.tsx`, datos en `shared/muscle-detail.ts`): `BodyMap` (por series y fatiga), `MuscleMap` (músculos de un ejercicio), `SessionMap` (resumen del entreno; `big`), `MuscleThumb` (miniatura en filas), `MuscleFilter` (selector). El relleno usa `--accent`.
 - Gestos de serie: `.swipe` + `.swipe-bg` (derecha = hecha, izquierda = borrar), `useLongPress` para el menú.
 

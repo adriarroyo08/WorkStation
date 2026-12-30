@@ -68,7 +68,7 @@ export interface Exercise {
   secondary?: MuscleGroup[];
   equipment: string;
   kind: ExerciseKind;
-  // Id en el catálogo libre free-exercise-db (imágenes + instrucciones).
+  // Id en el catálogo free-exercise-db (instrucciones) o, si viene de wger, las URLs de sus fotos separadas por «|».
   media?: string;
   // Nombre original en inglés cuando no sale de `media` (ejercicios de wger), para buscar en inglés.
   nameEn?: string;

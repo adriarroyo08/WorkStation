@@ -16,12 +16,3 @@ describe('wgerSteps', () => {
     expect(wgerSteps()).toEqual([]);
   });
 });
-
-describe('mediaUrls', () => {
-  it('free-exercise-db: dos fotos a partir del id; wger: sus URLs', async () => {
-    const { mediaUrls } = await import('./exercises');
-    expect(mediaUrls('Barbell_Curl')).toHaveLength(2);
-    expect(mediaUrls('https://wger.de/a.png|https://wger.de/b.png')).toEqual(['https://wger.de/a.png', 'https://wger.de/b.png']);
-    expect(mediaUrls(undefined)).toEqual([]);
-  });
-});

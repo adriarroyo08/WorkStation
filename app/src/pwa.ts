@@ -15,6 +15,8 @@ export async function setupPwa() {
     for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
     return;
   }
+  // Cachés de las fotos de free-exercise-db, que la app ya no usa.
+  if ('caches' in self) for (const old of ['anim', 'exercise-images']) void caches.delete(old).catch(() => {});
   try {
     const { registerSW } = await import('virtual:pwa-register');
     apply = registerSW({

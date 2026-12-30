@@ -49,10 +49,10 @@ Hecha desde cero: no contiene ni deriva de código de Hevy. Puedes traer tus dat
 - El Coach IA (en la pestaña **Perfil**) crea rutinas o programas enteros que guardas con un toque.
 
 **Ejercicios**
-- 115 ejercicios en español con imágenes animadas (inicio/fin del movimiento) e instrucciones.
+- 164 ejercicios en español con imagen e instrucciones.
 - 🎞️ **GIFs animados de ExerciseDB** (1.300+ ejercicios) con tu propia API key de RapidAPI (hay plan gratuito): *Ajustes → GIFs de ejercicios → Guardar y vincular*. Se vinculan solos por nombre y puedes cambiar el GIF desde la ficha de cada ejercicio. La key y los GIFs se guardan solo en tu dispositivo, quedan en caché para usarlos sin conexión, y las miniaturas no gastan cuota.
-- 🎬 **Animaciones propias, gratis e ilimitadas**: 113 ejercicios de la biblioteca traen su propia animación WebP (generada a partir de las fotos de dominio público de free-exercise-db) que se sirve con la app y funciona sin conexión. Si tienes key de ExerciseDB, se usa primero su GIF. Para regenerarlas: `python3 scripts/build-anims.py` (requiere Pillow).
-- Catálogo de 1.000+ ejercicios: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (dominio público) y 150+ de [wger](https://wger.de) (CC BY-SA 4.0; el catálogo generado conserva el autor de cada ejercicio y se comparte con la misma licencia). Los repetidos se descartan con `scripts/wger-map.json`.
+- 🎬 **Imágenes con licencia libre**, servidas con la app y disponibles sin conexión una vez vistas (ver [Imágenes de ejercicios](#imágenes-de-ejercicios)). Si tienes key de ExerciseDB, se usa primero su GIF.
+- Catálogo de 1.000+ ejercicios: textos de [free-exercise-db](https://github.com/yuhonas/free-exercise-db) ([Unlicense](https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE); sus fotos no se usan, ver abajo) y 150+ de [wger](https://wger.de) (CC BY-SA 4.0; el catálogo generado conserva el autor de cada ejercicio y se comparte con la misma licencia). Los repetidos se descartan con `scripts/wger-map.json`.
 - Ejercicios personalizados con músculos secundarios.
 - Ficha por ejercicio:
   - Gráficas de 1RM estimado, peso máximo, mejor serie, volumen y reps, filtrables por rango.
@@ -80,6 +80,20 @@ Hecha desde cero: no contiene ni deriva de código de Hevy. Puedes traer tus dat
 **Copias automáticas**: una al día y otra antes de importar, borrar o restaurar, guardadas en el dispositivo (las 7 últimas diarias y 5 más). Desde *Ajustes → Copias automáticas* puedes restaurarlas o descargarlas.
 
 Funciona sin conexión: el catálogo y las imágenes vistas quedan en caché.
+
+### Imágenes de ejercicios
+
+| Origen | Ejercicios (de 164) | Licencia | Crédito |
+| --- | --- | --- | --- |
+| [Exercise Animations](https://github.com/RobinJue/free-exercise-animations) (animaciones) | 43 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | © 2026 Robin Jüngerich · Exercise Animations · CC BY 4.0 |
+| [Everkinetic](https://github.com/everkinetic/data) (dos dibujos por ejercicio; 3 están hechos con IA por ese proyecto) | 58 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Everkinetic (Greg Priday) · CC BY-SA 4.0 |
+| Dibujo propio en código (material y músculos) | 63 | La del proyecto | — |
+
+- Las imágenes de los dos primeros están adaptadas: convertidas a WebP y reducidas; las de Everkinetic, además, sin fondo. **Los ficheros de `app/public/ejercicios/` que vienen de Everkinetic (`0001-1.webp`…) se comparten con CC BY-SA 4.0**; esa licencia no alcanza al código de la app.
+- La app enseña el crédito bajo cada imagen y la lista completa en *Ajustes → Acerca de*. Es obligatorio: no lo quites.
+- 31 ejercicios del catálogo enlazan fotos de [wger](https://wger.de) (CC BY-SA), con su autor y licencia al pie (`shared/wger-credits.ts`).
+- **No se usan las fotos de free-exercise-db.** Su README avisa de que no se dé por hecho que son de dominio público, y el [proyecto del que salen](https://github.com/wrkout/exercises.json/blob/master/CONTRIBUTING.md) dice que se sacaron de Internet.
+- Qué imagen lleva cada ejercicio se decide en `shared/exercise-images.ts`. Para regenerar los ficheros: `uv run --no-project --with pillow python scripts/build-exercise-images.py --cache CARPETA`. Tras `npm run catalog`, ejecuta `node scripts/build-wger-credits.mjs`.
 
 ## ☁️ Cuenta y sincronización (Supabase, opcional)
 

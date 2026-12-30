@@ -2,6 +2,7 @@ import RestPicker from './RestPicker';
 import StrongImport from './StrongImport';
 import { ask } from '../dialog';
 import { useState } from 'react';
+import { SOURCES } from '../../../shared/exercise-images';
 import { AI_PROVIDERS, chat } from '../../../shared/ai';
 import { emptyData, mergeData, normalizeData } from '../../../shared/data';
 import { importHevyCsvFile, readTextFile } from '../files';
@@ -330,10 +331,28 @@ export default function Settings({ onBack }: { onBack: () => void }) {
         <Info size={16} className="ico" /> Acerca de
       </h2>
       <p className="small muted">
-        Workstation · app personal de entrenamiento. Imágenes e instrucciones de ejercicios: free-exercise-db (dominio público) y wger (wger.de, CC BY-SA 4.0; cada ejercicio indica su autor).
+        Workstation · app personal de entrenamiento. Instrucciones de ejercicios: free-exercise-db (Unlicense) y wger (wger.de, CC BY-SA 4.0; cada ejercicio indica su autor).
       </p>
+      <h3>Imágenes de ejercicios</h3>
+      <ul className="small muted credits">
+        {[SOURCES.robinjue, SOURCES.everkinetic].map((s) => (
+          <li key={s.name}>
+            <a href={s.url} target="_blank" rel="noreferrer">
+              {s.text.replace(` · ${s.license}`, '')}
+            </a>
+            , con licencia{' '}
+            <a href={s.licenseUrl} target="_blank" rel="noreferrer">
+              {s.license}
+            </a>
+            . Cambios: {s.changes}.
+          </li>
+        ))}
+        <li>Fotos de wger.de: su autor y su licencia (CC BY-SA o CC0) aparecen debajo de cada una.</li>
+        <li>El resto son dibujos propios de Workstation. Los autores no patrocinan ni avalan la app.</li>
+      </ul>
       <p className="small muted" data-testid="aviso-deportivo">
-        Aviso: Workstation es una herramienta deportiva con fines informativos. No es un dispositivo médico ni un software clínico y no debe usarse para diagnóstico ni seguimiento médico. Consulta con un profesional sanitario antes de empezar un plan de ejercicio intenso.
+        Aviso: Workstation es una herramienta deportiva con fines informativos. No es un dispositivo médico ni un software clínico y no debe usarse para diagnóstico ni seguimiento médico. Consulta con
+        un profesional sanitario antes de empezar un plan de ejercicio intenso.
       </p>
       <div className="lines">
         <button className="line" onClick={() => setNotes(true)}>

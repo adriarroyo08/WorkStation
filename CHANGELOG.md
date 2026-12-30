@@ -5,6 +5,10 @@ Las novedades que ve el usuario dentro de la app están en `shared/changelog.ts`
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Las fotos de ejercicios de free-exercise-db, de origen sin aclarar, se sustituyen por imágenes con licencia comprobada: 43 animaciones de Robin Jüngerich (CC BY 4.0), 58 dibujos de Everkinetic (CC BY-SA 4.0) y un dibujo propio (material y músculos) para el resto. El crédito sale bajo cada imagen y en Ajustes → Acerca de; las fotos de wger del catálogo citan ahora a su autor. Con movimiento reducido se ven las dos posturas fijas.
+
 ### Añadido
 
 - En un entrenamiento sin ninguna serie hecha, «Descartar entrenamiento» se separa de «Añadir ejercicio» (filete y más margen) y este queda como única acción destacada; con la primera serie vuelve a la disposición normal. Se mantiene la confirmación (#237).
