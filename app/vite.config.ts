@@ -59,11 +59,11 @@ export default defineConfig({
         // Catálogo e imágenes de ejercicios disponibles sin conexión una vez vistos.
         runtimeCaching: [
           { urlPattern: /catalog\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'catalog' } },
-          { urlPattern: /\/anim\/.+\.webp$/, handler: 'CacheFirst', options: { cacheName: 'anim', expiration: { maxEntries: 300 } } },
+          { urlPattern: /\/ejercicios\/.+\.webp$/, handler: 'CacheFirst', options: { cacheName: 'ejercicios', expiration: { maxEntries: 400 } } },
           {
-            urlPattern: /^https:\/\/(raw\.githubusercontent\.com\/yuhonas\/free-exercise-db\/|wger\.de\/media\/)/,
+            urlPattern: /^https:\/\/wger\.de\/media\//,
             handler: 'CacheFirst',
-            options: { cacheName: 'exercise-images', expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 180 }, cacheableResponse: { statuses: [0, 200] } },
+            options: { cacheName: 'wger', expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 180 }, cacheableResponse: { statuses: [0, 200] } },
           },
         ],
       },

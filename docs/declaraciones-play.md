@@ -153,7 +153,7 @@ flowchart TD
 ### 1.9. Proveedores de Medios y Servicios Complementarios
 
 - **ExerciseDB (RapidAPI):** Descarga de animaciones GIF de ejercicios si el usuario proporciona su clave personal de RapidAPI ([shared/exercisedb.ts](../shared/exercisedb.ts)). No se transmiten datos de entrenamiento.
-- **free-exercise-db (GitHub):** Descarga de imágenes libres de técnica deportiva servidas estáticamente desde `raw.githubusercontent.com`. GitHub ve la petición web estándar.
+- **wger (wger.de):** Descarga de fotos de algunos ejercicios del catálogo, con licencia CC BY-SA o CC0. El servidor ve la petición web estándar. El resto de imágenes van dentro de la app.
 - **Lector de noticias biomédicas:** Descarga periódica de feeds RSS/Atom abiertos de investigación deportiva ([shared/news.ts](../shared/news.ts)). No se envía información personal ni de actividad física.
 - **Alojamiento web:** La aplicación PWA se aloja estáticamente en GitHub Pages (`adriarroyo08.github.io`).
 

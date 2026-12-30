@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type InputHTMLAttributes, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, X } from 'lucide-react';
 import { fromUnit, toUnit } from '../../../shared/units';
-import { mediaUrls } from '../../../shared/exercises';
-import { ANIMATED } from '../../../shared/anim-index';
+import { exerciseImage } from '../../../shared/exercise-images';
 import { useExdbGif } from '../exdb';
+import ExerciseArt from './ExerciseArt';
 import { formatSeconds, PR_LABELS, type PrKind } from '../../../shared/stats';
 import type { Exercise } from '../../../shared/types';
 
@@ -61,45 +61,83 @@ export function Back({ onClick, label = 'Volver', right }: { onClick: () => void
   );
 }
 
-// "GIF" del ejercicio: alterna las dos imágenes (inicio/fin del movimiento) del catálogo libre.
-// Si el ejercicio tiene GIF de ExerciseDB y hay API key, se muestra el GIF; si no, las dos fotos del catálogo libre.
-// Las miniaturas solo usan GIFs ya descargados (para no gastar la cuota de la API en listas).
-export function ExerciseMedia({ exercise, media, exdbId, size = 'large' }: { exercise?: Exercise; media?: string; exdbId?: string; size?: 'thumb' | 'large' }) {
+const mediaQuery = (q: string) => (typeof matchMedia === 'function' ? matchMedia(q) : null);
+const useMedia = (q: string) =>
+  useSyncExternalStore(
+    (f) => {
+      const mq = mediaQuery(q);
+      mq?.addEventListener('change', f);
+      return () => mq?.removeEventListener('change', f);
+    },
+    () => mediaQuery(q)?.matches ?? false,
+  );
+const themeSubs = new Set<() => void>();
+let themeObserver: MutationObserver | null = null;
+// Tema que se ve de verdad: el elegido en Ajustes o, en automático, el del sistema.
+function useDark() {
+  const system = useMedia('(prefers-color-scheme: dark)');
+  const chosen = useSyncExternalStore(
+    (f) => {
+      themeSubs.add(f);
+      if (!themeObserver) {
+        themeObserver = new MutationObserver(() => themeSubs.forEach((g) => g()));
+        themeObserver.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+      }
+      return () => themeSubs.delete(f);
+    },
+    () => document.documentElement.getAttribute('data-theme'),
+  );
+  return chosen ? chosen === 'dark' : system;
+}
+
+// Imagen de un ejercicio. Por orden: GIF de ExerciseDB (si hay API key), imagen con licencia libre
+// (shared/exercise-images.ts) y, si no hay o no carga, un dibujo propio. En grande lleva su crédito debajo.
+// Las miniaturas no se mueven y solo usan GIFs ya descargados (para no gastar la cuota de la API en listas).
+export function ExerciseMedia({ exercise, exdbId, size = 'large' }: { exercise?: Exercise; exdbId?: string; size?: 'thumb' | 'large' }) {
   const gif = useExdbGif(exdbId ?? exercise?.exdbId, size === 'thumb');
-  const urls = mediaUrls(media ?? exercise?.media);
-  const [frame, setFrame] = useState(0);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (urls.length < 2) return;
-    const t = setInterval(() => setFrame((f) => 1 - f), size === 'thumb' ? 1200 : 900);
-    return () => clearInterval(t);
-  }, [urls.length, size]);
+  const dark = useDark();
+  const still = useMedia('(prefers-reduced-motion: reduce)');
+  const [failed, setFailed] = useState<string | null>(null);
+  const name = exercise?.name ?? '';
+  const large = size === 'large';
   if (gif)
     return (
       <div className={`media ${size} gif`}>
-        <img src={gif} alt={exercise?.name ?? ''} />
+        <img src={gif} alt={name} />
       </div>
     );
-  // Animación propia (generada a partir del catálogo libre y servida con la app).
-  const own = media ?? exercise?.media;
-  if (own && ANIMATED.has(own) && !failed)
-    return (
-      <div className={`media ${size} gif`}>
-        <img src={`anim/${own}.webp`} alt={exercise?.name ?? ''} loading="lazy" decoding="async" onError={() => setFailed(true)} />
-      </div>
-    );
-  if (!urls.length || failed)
-    return (
-      <div className={`media ${size} placeholder`} aria-hidden>
-        {(exercise?.name ?? '?').slice(0, 1)}
-      </div>
-    );
+  if (!exercise) return null;
+  const image = exerciseImage(exercise);
+  if (!image || failed === exercise.id) return <ExerciseArt exercise={exercise} size={size} still={still} />;
+  const onError = () => setFailed(exercise.id);
+  const theme = dark ? 'dark' : 'light';
+  let body: ReactNode;
+  if (image.kind === 'animation') {
+    const variant = !large ? '-mini' : still ? '-pasos' : '';
+    body = <img src={`ejercicios/${image.file}${variant}-${theme}.webp`} alt={name} loading="lazy" decoding="async" onError={onError} />;
+  } else {
+    const all = image.kind === 'drawing' ? [1, 2].map((n) => `ejercicios/${image.file}-${n}.webp`) : image.urls;
+    // En pequeño, una sola postura: la del esfuerzo en los dibujos y la principal en las fotos.
+    const urls = large ? all : [image.kind === 'drawing' ? all[1] : all[0]];
+    body = urls.map((u, i) => <img key={u} src={u} alt={i === 0 ? name : ''} loading="lazy" decoding="async" onError={onError} />);
+  }
   return (
-    <div className={`media ${size}`}>
-      {urls.map((u, i) => (
-        <img key={u} src={u} alt={i === 0 ? (exercise?.name ?? '') : ''} loading="lazy" style={{ opacity: frame === i ? 1 : 0 }} onError={() => setFailed(true)} />
-      ))}
-    </div>
+    <>
+      <div className={`media ${size} ${image.kind}`}>{body}</div>
+      {large && (
+        <p className="media-credit">
+          Imagen:{' '}
+          <a href={image.credit.url} target="_blank" rel="noreferrer">
+            {image.credit.text.replace(` · ${image.credit.license}`, '')}
+          </a>{' '}
+          ·{' '}
+          <a href={image.credit.licenseUrl} target="_blank" rel="noreferrer">
+            {image.credit.license}
+          </a>
+          {image.kind !== 'photo' && ' · adaptada'}
+        </p>
+      )}
+    </>
   );
 }
 

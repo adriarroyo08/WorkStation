@@ -12,7 +12,7 @@ export interface CatalogItem {
   level: string;
   kind: ExerciseKind;
   instructions: string[];
-  /** Solo wger: URLs de sus imágenes (las de free-exercise-db salen del id). */
+  /** Solo wger: URLs de sus imágenes (su autor y licencia, en shared/wger-credits.ts). */
   images?: string[];
   source?: 'wger';
   /** Solo wger: nombre original en inglés (las de free-exercise-db lo llevan en el id). */

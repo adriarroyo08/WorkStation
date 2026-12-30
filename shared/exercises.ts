@@ -1,8 +1,8 @@
 import type { Exercise, ExerciseKind, MuscleGroup, MovementPattern } from './types';
 import { EXERCISE_EVIDENCE_MATRIX } from './exercise-evidence';
 
-// Biblioteca base en español. `media` apunta al catálogo libre free-exercise-db (Unlicense / dominio público),
-// de donde salen las imágenes animadas y las instrucciones. El catálogo completo (870+) se puede explorar en la app.
+// Biblioteca base en español. `media` apunta al catálogo free-exercise-db (textos con Unlicense), de donde salen las
+// instrucciones; sus fotos no se usan (origen sin aclarar): las imágenes están en exercise-images.ts.
 type Row = [id: string, name: string, muscle: MuscleGroup, equipment: string, media?: string, kind?: ExerciseKind, secondary?: MuscleGroup[]];
 
 const raw: Row[] = [
@@ -253,10 +253,6 @@ const CATALOG_ES: Record<string, string> = { beginner: 'principiante', intermedi
 export const catalogLabel = (s: string): string => CATALOG_ES[s] ?? s;
 
 export const EQUIPMENT = ['barra', 'mancuernas', 'máquina', 'polea', 'peso corporal', 'kettlebell', 'bandas', 'disco', 'ninguno', 'otro'];
-
-const MEDIA_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises';
-// `media` es un id de free-exercise-db o, para ejercicios de wger, sus URLs de imagen separadas por «|».
-export const mediaUrls = (media?: string): string[] => (!media ? [] : media.includes('://') ? media.split('|') : [`${MEDIA_BASE}/${media}/0.jpg`, `${MEDIA_BASE}/${media}/1.jpg`]);
 
 const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[_-]+/g, ' ');
 

@@ -9,7 +9,7 @@ const files = readdirSync(directory)
   .filter((name) => name.endsWith('.md') && name !== 'README.md')
   .sort()
   .map((name) => ({ name, content: readFileSync(new URL(name, directory), 'utf8') }));
-// Mismo formato de filas que scripts/build-anims.py; evita cargar el cat?logo cient?fico en Node.
+// Lee las filas de shared/exercises.ts como texto; evita cargar el cat?logo cient?fico en Node.
 const exercises = readFileSync(new URL('shared/exercises.ts', root), 'utf8');
 const exerciseIds = new Set([...exercises.matchAll(/^\s*\['([^']+)',/gm)].map((match) => match[1]));
 if (!exerciseIds.size) throw new Error('No se encontraron IDs en shared/exercises.ts');

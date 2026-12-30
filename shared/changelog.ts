@@ -7,6 +7,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.26.0',
+    date: '2026-12-30',
+    items: [
+      'Los 164 ejercicios de la biblioteca tienen imágenes nuevas que enseñan el movimiento y el músculo que trabajas, también en cardio.',
+      'Las animaciones de Robin Jüngerich (RobinJue) y los dibujos de Everkinetic llevan su crédito debajo de la imagen y en Ajustes → Acerca de.',
+    ],
+  },
+  {
     version: '1.25.0',
     date: '2026-11-12',
     items: [

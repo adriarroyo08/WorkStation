@@ -575,16 +575,157 @@ button.touch-target,
   border-radius: 50%;
   border: 1px solid var(--line);
 }
-.media.placeholder {
+.media.animation {
+  background: #000; /* el fondo de la propia animación */
+}
+.media.drawing,
+.media.art {
+  background: var(--surface);
+}
+.media.large.drawing,
+.media.large.photo {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+}
+.media.large.drawing img,
+.media.large.photo img {
+  position: static;
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.media.thumb.drawing img {
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+}
+/* Solo hay trazo (sobre transparente): en oscuro se invierte. */
+.media.drawing img {
+  filter: invert(1);
+}
+:root[data-theme='light'] .media.drawing img {
+  filter: none;
+}
+:root[data-theme='light'] .media.animation {
+  background: #f2f2f2;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .media.drawing img {
+    filter: none;
+  }
+  :root:not([data-theme='dark']) .media.animation {
+    background: #f2f2f2;
+  }
+}
+.media.art {
   display: grid;
   place-items: center;
-  background: var(--field);
-  color: var(--muted);
-  font-weight: 700;
-  font-size: 18px;
+  color: var(--accent-ink);
 }
-.media.large.placeholder {
-  display: none;
+.media.art.large {
+  grid-template-columns: 1fr 1fr;
+}
+.art-gear {
+  width: 62%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.media.art.large .bm-thumb {
+  width: auto;
+  height: 88%;
+}
+.media.art.large .art-gear:only-child {
+  grid-column: 1 / -1;
+  width: 40%;
+}
+/* Figura propia: piezas con un contorno del color del fondo que las separa. Tonos con contraste ≥ 3:1 sobre él. */
+.media.moves {
+  display: flex;
+  background: var(--surface);
+  --fig-near: #d3d3d8;
+  --fig-far: #7c7c85;
+  --fig-gear: #85858e;
+}
+:root[data-theme='light'] .media.moves {
+  --fig-near: #4a4a52;
+  --fig-far: #83838c;
+  --fig-gear: #7c7c85;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .media.moves {
+    --fig-near: #4a4a52;
+    --fig-far: #83838c;
+    --fig-gear: #7c7c85;
+  }
+}
+/* En su propia capa: al moverse no repinta el resto de la ficha. */
+.media.large .figure {
+  will-change: transform;
+}
+.figure {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+.figure path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fig-near,
+.fig-far,
+.fig-full {
+  stroke: var(--surface);
+  stroke-width: 1.6;
+  paint-order: stroke;
+}
+.fig-near {
+  fill: var(--fig-near);
+}
+.fig-far {
+  fill: var(--fig-far);
+}
+.fig-hot,
+.fig-full {
+  fill: var(--accent);
+}
+.fig-gear {
+  fill: var(--fig-gear);
+}
+.fig-weight {
+  fill: var(--text);
+}
+.fig-line {
+  fill: none;
+}
+.fig-line.fig-gear {
+  stroke: var(--fig-gear);
+}
+.fig-line.fig-weight {
+  stroke: var(--text);
+}
+.fig-line.fig-cable {
+  stroke: var(--muted);
+}
+.fig-line.fig-floor {
+  stroke: var(--line-strong);
+}
+.media-credit {
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.media-credit a,
+.credits a {
+  color: inherit;
+  text-decoration: underline;
+}
+.credits {
+  padding-left: 18px;
 }
 .exrow {
   display: flex;
