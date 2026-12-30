@@ -117,6 +117,7 @@ Se seleccionarán probadores que cumplan las siguientes características:
 2. **Distribución del enlace de opt-in**: Se remitirá a los probadores el enlace de suscripción a la prueba cerrada (`https://play.google.com/apps/testing/com.workstation.app`).
 3. **Confirmación de instalación**: Se verificará que cada probador acepte el programa, descargue la aplicación directamente desde la app de Play Store y complete un primer inicio de sesión.
 4. **Compromiso de permanencia**: Se solicitará explícitamente a los probadores que no se den de baja de la pista de prueba durante al menos 16 días consecutivos para asegurar el cumplimiento del cómputo oficial de Google.
+5. **Guía para probadores**: Compartir la [guía corta para probadores](guia-probadores.md), escrita para quien entrena y no programa (instalación, primeros pasos, privacidad y aviso de fallos).
 
 ---
 
@@ -456,6 +457,7 @@ Para mantener una separación nítida entre las tareas técnicas automatizables 
 - [docs/mcp-limites.md](mcp-limites.md) — Especificación de claves de API, revocación y límites de tasa.
 - [docs/evidencia-ejercicios.md](evidencia-ejercicios.md) — Matriz de evidencia científica de ejercicios y patrones de movimiento.
 - [docs/declaraciones-play.md](declaraciones-play.md) — Borradores de la sección Seguridad de los datos y de la declaración de apps de salud para Google Play (pendiente de validación).
+- [docs/guia-probadores.md](guia-probadores.md) — Guía corta para probadores de la beta cerrada (instalación, qué probar, privacidad, aviso de fallos y cómo darse de baja).
 - [docs/ficha-play.md](ficha-play.md) — Borrador de textos de tienda, recursos de Google Play y Wear OS y guion de capturas (pendiente de validación).
 - [android/phone/build.gradle.kts](../android/phone/build.gradle.kts) — Configuración del módulo de aplicación para teléfono Android.
 - [android/wear/build.gradle.kts](../android/wear/build.gradle.kts) — Configuración del módulo de aplicación para reloj Wear OS.
