@@ -406,7 +406,7 @@ export const FIGURES: Record<string, Figure> = {
     ],
     back: (j) => {
       const c: P = [j.foot[0] + 1, 10.6];
-      return [floor(-50, 58), ring('gear', c, 10, 2.2), ...spokes(c, 9, -j.foot[0] / 66, 2)];
+      return [floor(-50, 58), dot('gear', c, 11), line('floor', 1.6, ...[-60, -30, 0, 30, 60].map((d) => polar(polar(c, 200 - j.foot[0] * 5, 11), 20 - j.foot[0] * 5 + d * 0.6, 9)))];
     },
   },
   'curl-nordico': {
